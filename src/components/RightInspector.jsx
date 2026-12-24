@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { EFFECT_MAP } from '../data/effects';
 import { GRADIENT_TYPES, CURATED_PALETTES } from '../data/presets';
+import { STICKER_ARCHETYPES } from '../engine/StickerRenderer';
 import ScrubInput from './ScrubInput';
 
 const FONT_FAMILIES = [
@@ -86,6 +87,8 @@ export default function RightInspector({
   onRandomizeGradient,
   onToggleKeyframe,
   onReplaceMedia,
+  onUpdateMeshPoint,
+  onOpenBridge,
 }) {
   const [tab, setTab] = useState('design'); // design | shaders
   const [openEffects, setOpenEffects] = useState({});
@@ -369,6 +372,178 @@ export default function RightInspector({
                       {st.label}
                     </button>
                   ))}
+                </div>
+              </div>
+            )}
+
+            {/* Sticker Specific Controls */}
+            {node.type === 'sticker' && (
+              <div className="fg-section">
+                <div className="fg-section-title">Sticker Engine</div>
+                <div className="fg-seg wrap">
+                  {STICKER_ARCHETYPES.map((a) => (
+                    <button
+                      key={a.id}
+                      type="button"
+                      className={node.archetype === a.id ? 'active' : ''}
+                      onClick={() => onUpdateNode(node.id, { archetype: a.id })}
+                    >
+                      {a.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="fg-inline-field">
+                  <span>Primary</span>
+                  <input
+                    type="text"
+                    className="fg-select"
+                    style={{ width: 130 }}
+                    value={node.primaryText || ''}
+                    onChange={(e) => onUpdateNode(node.id, { primaryText: e.target.value })}
+                  />
+                </div>
+                <div className="fg-inline-field">
+                  <span>Subtext</span>
+                  <input
+                    type="text"
+                    className="fg-select"
+                    style={{ width: 130 }}
+                    value={node.secondaryText || ''}
+                    onChange={(e) => onUpdateNode(node.id, { secondaryText: e.target.value })}
+                  />
+                </div>
+                <div className="fg-swatches" style={{ gridTemplateColumns: 'repeat(4, 1fr)' }}>
+                  <label className="pp-col-cap">
+                    <span>Fill</span>
+                    <input type="color" className="fg-swatch" value={node.fillColor} onChange={(e) => onUpdateNode(node.id, { fillColor: e.target.value }, true)} />
+                  </label>
+                  <label className="pp-col-cap">
+                    <span>Ink</span>
+                    <input type="color" className="fg-swatch" value={node.inkColor} onChange={(e) => onUpdateNode(node.id, { inkColor: e.target.value }, true)} />
+                  </label>
+                  <label className="pp-col-cap">
+                    <span>Edge</span>
+                    <input type="color" className="fg-swatch" value={node.borderColor} onChange={(e) => onUpdateNode(node.id, { borderColor: e.target.value }, true)} />
+                  </label>
+                  <label className="pp-col-cap">
+                    <span>3D</span>
+                    <input type="color" className="fg-swatch" value={node.extrudeColor} onChange={(e) => onUpdateNode(node.id, { extrudeColor: e.target.value }, true)} />
+                  </label>
+                </div>
+              </div>
+            )}
+
+            {/* Modular Grid & Interactive Mesh Controls */}
+            {node.type === 'gridMesh' && (
+              <div className="fg-section">
+                <div className="fg-section-title">
+                  <span>Mesh / Grid Engine</span>
+                  <button type="button" className="fg-mini-btn" onClick={() => onShuffleColors(node.id)}>
+                    <Shuffle size={11} /> Shuffle
+                  </button>
+                </div>
+                <div className="fg-seg">
+                  <button type="button" className={node.mode === 'modularGrid' ? 'active' : ''} onClick={() => onUpdateNode(node.id, { mode: 'modularGrid' })}>
+                    Modular Grid
+                  </button>
+                  <button type="button" className={node.mode === 'interactiveMesh' ? 'active' : ''} onClick={() => onUpdateNode(node.id, { mode: 'interactiveMesh' })}>
+                    Mesh Pins
+                  </button>
+                </div>
+
+                {node.mode === 'modularGrid' ? (
+                  <>
+                    <div className="fg-seg">
+                      {['omega', 'bauhaus', 'truchet', 'dots'].map((sym) => (
+                        <button key={sym} type="button" className={node.symbolSet === sym ? 'active' : ''} onClick={() => onUpdateNode(node.id, { symbolSet: sym })}>
+                          {sym.charAt(0).toUpperCase() + sym.slice(1)}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="fg-grid-2">
+                      <ScrubInput label="Col" min={4} max={36} value={node.columns || 16} onChange={(v) => onUpdateNode(node.id, { columns: v }, true)} />
+                      <ScrubInput label="Row" min={4} max={28} value={node.rows || 10} onChange={(v) => onUpdateNode(node.id, { rows: v }, true)} />
+                    </div>
+                    <div className="fg-inline-field">
+                      <span>Center Cutout Window</span>
+                      <Switch checked={Boolean(node.centerCutout)} label="Center cutout" onChange={(v) => onUpdateNode(node.id, { centerCutout: v })} />
+                    </div>
+                    <div className="fg-swatches">
+                      {(node.colors || []).map((hex, i) => (
+                        <input
+                          key={i}
+                          type="color"
+                          className="fg-swatch"
+                          value={hex}
+                          onChange={(e) => {
+                            const next = [...(node.colors || [])];
+                            next[i] = e.target.value.toUpperCase();
+                            onUpdateNode(node.id, { colors: next }, true);
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <p className="fg-sub-label">Drag the glowing pins directly on the canvas to sculpt the mesh.</p>
+                    <div className="fg-swatches" style={{ gridTemplateColumns: `repeat(${Math.min(5, (node.meshPoints || []).length)}, 1fr)` }}>
+                      {(node.meshPoints || []).map((pt) => (
+                        <input
+                          key={pt.id}
+                          type="color"
+                          className="fg-swatch"
+                          value={pt.color}
+                          onChange={(e) => onUpdateMeshPoint?.(node.id, pt.id, { color: e.target.value }, true)}
+                        />
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+
+            {/* 3D & Blender Mesh Controls */}
+            {node.type === 'mesh3d' && (
+              <div className="fg-section">
+                <div className="fg-section-title">
+                  <span>3D & Blender Mesh</span>
+                  <button type="button" className="fg-mini-btn" onClick={() => onOpenBridge?.('blender')}>
+                    <Upload size={11} /> Import
+                  </button>
+                </div>
+                <div className="fg-seg wrap">
+                  {['torusKnot', 'sphere', 'icosahedron', 'cube', 'capsule'].map((g) => (
+                    <button key={g} type="button" className={node.geometry === g ? 'active' : ''} onClick={() => onUpdateNode(node.id, { geometry: g, customMeshData: null })}>
+                      {g === 'torusKnot' ? 'Knot' : g === 'icosahedron' ? 'Crystal' : g.charAt(0).toUpperCase() + g.slice(1)}
+                    </button>
+                  ))}
+                </div>
+                <div className="fg-inline-field">
+                  <span>Material</span>
+                  <select className="fg-select" value={node.material} onChange={(e) => onUpdateNode(node.id, { material: e.target.value })}>
+                    {['iridescent', 'chrome', 'clay', 'thermal', 'depth', 'wireframe'].map((m) => (
+                      <option key={m} value={m}>{m.charAt(0).toUpperCase() + m.slice(1)}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="fg-grid-2">
+                  <div className="fg-scrub-row">
+                    <ScrubInput label="RX" min={-360} max={360} value={Math.round(node.rotX || 0)} onChange={(v) => onUpdateNode(node.id, { rotX: v }, true)} />
+                    {renderKf('rotX', node.rotX || 0)}
+                  </div>
+                  <div className="fg-scrub-row">
+                    <ScrubInput label="RY" min={-360} max={360} value={Math.round(node.rotY || 0)} onChange={(v) => onUpdateNode(node.id, { rotY: v }, true)} />
+                    {renderKf('rotY', node.rotY || 0)}
+                  </div>
+                </div>
+                <div className="fg-inline-field">
+                  <span>Auto-Spin</span>
+                  <Switch checked={Boolean(node.autoSpin)} label="Toggle auto spin" onChange={(v) => onUpdateNode(node.id, { autoSpin: v })} />
+                </div>
+                <div className="fg-swatches" style={{ gridTemplateColumns: '1fr 1fr' }}>
+                  <input type="color" className="fg-swatch" value={node.baseColor} onChange={(e) => onUpdateNode(node.id, { baseColor: e.target.value }, true)} />
+                  <input type="color" className="fg-swatch" value={node.accentColor} onChange={(e) => onUpdateNode(node.id, { accentColor: e.target.value }, true)} />
                 </div>
               </div>
             )}

@@ -26,6 +26,9 @@ import {
   REGION_COMPOSITE_FRAG,
   SOLID_COPY_FRAG,
 } from './shaders';
+import { renderStickerToCanvas } from './StickerRenderer';
+import { renderGridMeshToCanvas } from './GridMeshRenderer';
+import { renderMesh3DToCanvas } from './Mesh3DRenderer';
 
 const GRADIENT_TYPE_INDEX = { marble: 0, aura: 1, sunburst: 2, plasma: 3, linear: 4, radial: 5 };
 const MOTION_MODE_INDEX = { flow: 0, drift: 1, swirl: 2 };
@@ -612,6 +615,36 @@ class SharedWebGLCompositor {
     } else if (node.type === 'text') {
       const textBitmap = renderTextBitmap(node, width, height);
       const texInfo = this._getOrCreateTexture(`text-${node.id}`, textBitmap, true);
+      const copyEntry = this.programs.solidCopy;
+      gl.useProgram(copyEntry.program);
+      this._bindTex(copyEntry, 0, 'u_texture', texInfo.tex);
+      gl.uniform2f(this._getUniform(copyEntry, 'u_resolution'), width, height);
+      gl.uniform2f(this._getUniform(copyEntry, 'u_imageSize'), width, height);
+      gl.uniform1i(this._getUniform(copyEntry, 'u_fit'), 2);
+      this._drawQuad(copyEntry);
+    } else if (node.type === 'sticker') {
+      const stickerBitmap = renderStickerToCanvas(node, width, height);
+      const texInfo = this._getOrCreateTexture(`sticker-${node.id}`, stickerBitmap, true);
+      const copyEntry = this.programs.solidCopy;
+      gl.useProgram(copyEntry.program);
+      this._bindTex(copyEntry, 0, 'u_texture', texInfo.tex);
+      gl.uniform2f(this._getUniform(copyEntry, 'u_resolution'), width, height);
+      gl.uniform2f(this._getUniform(copyEntry, 'u_imageSize'), width, height);
+      gl.uniform1i(this._getUniform(copyEntry, 'u_fit'), 2);
+      this._drawQuad(copyEntry);
+    } else if (node.type === 'gridMesh') {
+      const gridBitmap = renderGridMeshToCanvas(node, width, height, timeSeconds);
+      const texInfo = this._getOrCreateTexture(`grid-${node.id}`, gridBitmap, true);
+      const copyEntry = this.programs.solidCopy;
+      gl.useProgram(copyEntry.program);
+      this._bindTex(copyEntry, 0, 'u_texture', texInfo.tex);
+      gl.uniform2f(this._getUniform(copyEntry, 'u_resolution'), width, height);
+      gl.uniform2f(this._getUniform(copyEntry, 'u_imageSize'), width, height);
+      gl.uniform1i(this._getUniform(copyEntry, 'u_fit'), 2);
+      this._drawQuad(copyEntry);
+    } else if (node.type === 'mesh3d') {
+      const meshBitmap = renderMesh3DToCanvas(node, width, height, timeSeconds, pointerUV);
+      const texInfo = this._getOrCreateTexture(`mesh3d-${node.id}`, meshBitmap, true);
       const copyEntry = this.programs.solidCopy;
       gl.useProgram(copyEntry.program);
       this._bindTex(copyEntry, 0, 'u_texture', texInfo.tex);

@@ -3,6 +3,9 @@ import {
   createImageNode,
   createTextNode,
   createShaderRegion,
+  createStickerNode,
+  createGridMeshNode,
+  createMesh3DNode,
 } from './sceneModel';
 import { createDefaultTimeline } from './timeline';
 
@@ -309,6 +312,296 @@ export const STARTER_TEMPLATES = [
       });
 
       return { nodes: [frame, headline], selectedId: frame.id, selectedRegionId: null, timeline };
+    },
+  },
+  {
+    id: 'sticker-collage',
+    name: 'Sticker Collage',
+    description: 'Die-cut puff, starburst, tear-off, pill, stamp, and keycap stickers.',
+    build() {
+      const frame = createFrameNode({
+        id: 'frame-stickers',
+        name: 'Sticker Board',
+        presetId: null,
+        fillType: 'solid',
+        backgroundColor: '#101012',
+        x: -360,
+        y: -270,
+        width: 720,
+        height: 540,
+        cornerRadius: 20,
+      });
+
+      const puff = createStickerNode({
+        id: 'st-allo',
+        name: 'Allo Puff',
+        parentId: frame.id,
+        archetype: 'puff',
+        primaryText: 'Allo.',
+        fillColor: '#FF7EC3',
+        borderColor: '#FF1F5A',
+        extrudeColor: '#4A081D',
+        borderWidth: 10,
+        extrudeDepth: 16,
+        x: 150,
+        y: 155,
+        width: 420,
+        height: 220,
+        rotation: -5,
+      });
+
+      const star = createStickerNode({
+        id: 'st-star',
+        name: 'Price Starburst',
+        parentId: frame.id,
+        archetype: 'starburst',
+        primaryText: '¥0.00',
+        secondaryText: 'FREE',
+        fillColor: '#14A800',
+        inkColor: '#FFFFFF',
+        borderColor: '#FFFFFF',
+        x: 36,
+        y: 235,
+        width: 170,
+        height: 170,
+        rotation: -14,
+      });
+
+      const ticket = createStickerNode({
+        id: 'st-ticket',
+        name: 'Weight Ticket',
+        parentId: frame.id,
+        archetype: 'ticket',
+        primaryText: '100–900',
+        secondaryText: 'WEIGHT',
+        fillColor: '#D8CCFF',
+        inkColor: '#23134F',
+        borderColor: '#3B1E8C',
+        x: 34,
+        y: 52,
+        width: 245,
+        height: 135,
+        rotation: -7,
+      });
+
+      const tearoff = createStickerNode({
+        id: 'st-tearoff',
+        name: 'Poster Tear-off',
+        parentId: frame.id,
+        archetype: 'tearoff',
+        primaryText: 'POSTER',
+        secondaryText: 'Make a',
+        fillColor: '#FFE53B',
+        inkColor: '#D91C1C',
+        x: 350,
+        y: 28,
+        width: 175,
+        height: 195,
+        rotation: 8,
+      });
+
+      const keycap = createStickerNode({
+        id: 'st-cmd',
+        name: 'Command Key',
+        parentId: frame.id,
+        archetype: 'keycap',
+        primaryText: '⌘K',
+        fillColor: '#F5EFE0',
+        inkColor: '#3A2D1F',
+        borderColor: '#FFFFFF',
+        extrudeColor: '#C2B295',
+        x: 265,
+        y: 92,
+        width: 96,
+        height: 88,
+        rotation: -12,
+      });
+
+      const pill = createStickerNode({
+        id: 'st-pill',
+        name: 'E=mc2 Pill',
+        parentId: frame.id,
+        archetype: 'pill',
+        primaryText: 'E=mc²',
+        fillColor: '#60A5FA',
+        inkColor: '#0F172A',
+        borderColor: '#DBEAFE',
+        x: 132,
+        y: 382,
+        width: 180,
+        height: 86,
+        rotation: 6,
+      });
+
+      const stamp = createStickerNode({
+        id: 'st-stamp',
+        name: 'OFL Stamp',
+        parentId: frame.id,
+        archetype: 'stamp',
+        primaryText: 'OFL',
+        secondaryText: 'OPEN SOURCE • FONT • ',
+        fillColor: '#FB923C',
+        inkColor: '#431407',
+        borderColor: '#FFEDD5',
+        x: 500,
+        y: 260,
+        width: 176,
+        height: 176,
+        rotation: 12,
+      });
+
+      return {
+        nodes: [frame, ticket, star, tearoff, stamp, keycap, pill, puff],
+        selectedId: puff.id,
+        selectedRegionId: null,
+        timeline: createDefaultTimeline({ duration: 8, isPlaying: false }),
+      };
+    },
+  },
+  {
+    id: 'omega-grid',
+    name: 'Omega Modular Grid',
+    description: 'Vibrant Swiss modular symbol grid with dark center hero cutout.',
+    build() {
+      const grid = createGridMeshNode({
+        id: 'grid-omega',
+        name: 'Omega Grid',
+        mode: 'modularGrid',
+        x: -360,
+        y: -230,
+        width: 720,
+        height: 460,
+        columns: 18,
+        rows: 11,
+        symbolSet: 'omega',
+        flow: 'organic',
+        colors: ['#1F7A3E', '#FF6B1A', '#1E70EB', '#A855F7', '#F43F5E'],
+        seed: 4.8,
+        centerCutout: true,
+        cutoutColor: '#050507',
+        animate: true,
+      });
+
+      const title = createTextNode({
+        id: 'text-omega',
+        name: 'Hero Headline',
+        parentId: grid.id,
+        content: 'Deploy in minutes\nwith Ditherrr',
+        fontFamily: 'Space Grotesk',
+        fontSize: 38,
+        fontWeight: 500,
+        lineHeight: 1.15,
+        align: 'left',
+        color: '#FFFFFF',
+        textStyle: 'clean',
+        x: 186,
+        y: 162,
+        width: 360,
+        height: 128,
+      });
+
+      return {
+        nodes: [grid, title],
+        selectedId: grid.id,
+        selectedRegionId: null,
+        timeline: createDefaultTimeline({ duration: 8, isPlaying: true }),
+      };
+    },
+  },
+  {
+    id: 'blender-3d-stage',
+    name: '3D & Blender Stage',
+    description: 'Interactive WebGL 3D sculpture ready for Blender .glb/.obj imports.',
+    build() {
+      const frame = createFrameNode({
+        id: 'frame-3d',
+        name: '3D Stage',
+        presetId: null,
+        fillType: 'solid',
+        backgroundColor: '#09090B',
+        x: -290,
+        y: -290,
+        width: 580,
+        height: 580,
+        cornerRadius: 20,
+      });
+
+      const mesh = createMesh3DNode({
+        id: 'mesh-hero',
+        name: 'Torus Knot',
+        parentId: frame.id,
+        geometry: 'torusKnot',
+        meshName: 'Torus Knot',
+        material: 'iridescent',
+        baseColor: '#4F46E5',
+        accentColor: '#F472B6',
+        autoSpin: true,
+        scale: 1.05,
+        x: 40,
+        y: 40,
+        width: 500,
+        height: 500,
+        effects: {
+          items: {
+            bloom: { enabled: true, params: { intensity: 0.45, threshold: 0.55, radius: 5 } },
+          },
+        },
+      });
+
+      return {
+        nodes: [frame, mesh],
+        selectedId: mesh.id,
+        selectedRegionId: null,
+        timeline: createDefaultTimeline({
+          duration: 8,
+          isPlaying: true,
+          tracks: {
+            [mesh.id]: {
+              rotY: [
+                { id: 'kf-3d-1', time: 0, value: 0, easing: 'linear' },
+                { id: 'kf-3d-2', time: 8, value: 360, easing: 'linear' },
+              ],
+            },
+          },
+        }),
+      };
+    },
+  },
+  {
+    id: 'interactive-mesh',
+    name: 'Interactive Mesh',
+    description: 'Paper.design-inspired mesh gradient with draggable color control pins.',
+    build() {
+      const mesh = createGridMeshNode({
+        id: 'grid-mesh',
+        name: 'Mesh Gradient',
+        mode: 'interactiveMesh',
+        x: -320,
+        y: -240,
+        width: 640,
+        height: 480,
+        cornerRadius: 20,
+        backgroundColor: '#0F172A',
+        meshSmoothness: 0.88,
+        meshDrift: true,
+        meshPoints: [
+          { id: 'pt-1', x: 0.22, y: 0.24, color: '#38BDF8', radius: 0.72 },
+          { id: 'pt-2', x: 0.78, y: 0.26, color: '#A855F7', radius: 0.7 },
+          { id: 'pt-3', x: 0.28, y: 0.78, color: '#F472B6', radius: 0.68 },
+          { id: 'pt-4', x: 0.76, y: 0.76, color: '#FBBF24', radius: 0.66 },
+        ],
+        effects: {
+          items: {
+            grain: { enabled: true, params: { intensity: 0.08, size: 1.3, monochrome: true, animated: true } },
+          },
+        },
+      });
+      return {
+        nodes: [mesh],
+        selectedId: mesh.id,
+        selectedRegionId: null,
+        timeline: createDefaultTimeline({ duration: 8, isPlaying: true }),
+      };
     },
   },
   {

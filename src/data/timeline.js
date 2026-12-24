@@ -67,7 +67,11 @@ export function getAnimatedValue(keyframes, time, fallback) {
 }
 
 function applyPropertyAtPath(nodeCopy, propPath, value) {
-  if (propPath === 'x' || propPath === 'y' || propPath === 'width' || propPath === 'height' || propPath === 'rotation' || propPath === 'opacity') {
+  if (
+    propPath === 'x' || propPath === 'y' || propPath === 'width' || propPath === 'height' ||
+    propPath === 'rotation' || propPath === 'opacity' ||
+    propPath === 'rotX' || propPath === 'rotY' || propPath === 'rotZ' || propPath === 'scale'
+  ) {
     nodeCopy[propPath] = value;
     return;
   }

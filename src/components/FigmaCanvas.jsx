@@ -106,6 +106,7 @@ const FigmaCanvas = forwardRef(function FigmaCanvas(
     onSelectNode,
     onUpdateNode,
     onUpdateRegion,
+    onUpdateMeshPoint,
     onDropFile,
   },
   ref
@@ -381,13 +382,15 @@ const FigmaCanvas = forwardRef(function FigmaCanvas(
           onRegisterCanvas={registerCanvas}
         />
 
-        {/* Child layers clipped inside Frame */}
-        {node.type === 'frame' && (
+        {/* Child layers clipped inside Frame or Modular Grid */}
+        {(node.type === 'frame' || node.type === 'gridMesh') && (
           <div
             className="fg-frame-children"
             style={{
-              overflow: node.clipContent ? 'hidden' : 'visible',
+              overflow: node.clipContent !== false ? 'hidden' : 'visible',
               borderRadius: node.cornerRadius || 0,
+              position: 'absolute',
+              inset: 0,
             }}
           >
             {children.map((child) => renderNodeElement(child))}
@@ -409,6 +412,43 @@ const FigmaCanvas = forwardRef(function FigmaCanvas(
             }}
             onPointerDown={(e) => e.stopPropagation()}
           />
+        )}
+
+        {/* Interactive draggable color pins for Paper.design-style Mesh Gradient */}
+        {isSelected && node.type === 'gridMesh' && node.mode === 'interactiveMesh' && (
+          (node.meshPoints || []).map((pt) => (
+            <div
+              key={pt.id}
+              className="pp-mesh-pin"
+              style={{
+                left: `${pt.x * 100}%`,
+                top: `${pt.y * 100}%`,
+                backgroundColor: pt.color,
+              }}
+              title="Drag to sculpt mesh gradient"
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                const startX = e.clientX;
+                const startY = e.clientY;
+                const origX = pt.x;
+                const origY = pt.y;
+                const move = (mv) => {
+                  const dx = (mv.clientX - startX) / (node.width * camera.z);
+                  const dy = (mv.clientY - startY) / (node.height * camera.z);
+                  onUpdateMeshPoint?.(node.id, pt.id, {
+                    x: Number(Math.max(0, Math.min(1, origX + dx)).toFixed(3)),
+                    y: Number(Math.max(0, Math.min(1, origY + dy)).toFixed(3)),
+                  }, true);
+                };
+                const up = () => {
+                  window.removeEventListener('pointermove', move);
+                  window.removeEventListener('pointerup', up);
+                };
+                window.addEventListener('pointermove', move);
+                window.addEventListener('pointerup', up);
+              }}
+            />
+          ))
         )}
 
         {/* Interactive Shader Region Masks */}

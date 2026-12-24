@@ -5,6 +5,9 @@ import {
   createVideoNode,
   createTextNode,
   createShaderRegion,
+  createStickerNode,
+  createGridMeshNode,
+  createMesh3DNode,
   cloneNodeWithNewId,
 } from '../data/sceneModel';
 import { STARTER_TEMPLATES } from '../data/starterScenes';
@@ -16,26 +19,20 @@ const ONBOARDING_KEY = 'ditherrr_onboarding_done_v2';
 
 function loadInitialDocument() {
   const starter = STARTER_TEMPLATES[0].build();
-  let showOnboarding = true;
-  try {
-    if (window.localStorage.getItem(ONBOARDING_KEY) === '1') {
-      showOnboarding = false;
-    }
-  } catch {
-    // ignore storage errors
-  }
-
   return {
     theme: 'dark',
+    workspaceMode: 'design', // 'design' | 'motion'
+    leftPanelOpen: true,
+    rightPanelOpen: true,
     activeTemplateId: STARTER_TEMPLATES[0].id,
-    tool: 'select', // select | frame | image | video | text | region | hand
+    tool: 'select', // select | frame | sticker | gridMesh | mesh3d | image | video | text | region | hand
     nodes: starter.nodes,
     selectedId: starter.selectedId,
     selectedRegionId: starter.selectedRegionId,
     timeline: starter.timeline,
-    timelineOpen: true,
+    timelineOpen: false,
     camera: { x: 0, y: 0, z: 0.92 },
-    onboarding: { open: showOnboarding, step: 0 },
+    onboarding: { open: false, step: 0 },
   };
 }
 
@@ -127,6 +124,15 @@ export function useEditorState() {
 
   const setTool = useCallback((tool) => setDoc((p) => ({ ...p, tool })), []);
   const setTheme = useCallback((theme) => setDoc((p) => ({ ...p, theme })), []);
+  const setWorkspaceMode = useCallback((workspaceMode) => {
+    setDoc((p) => ({
+      ...p,
+      workspaceMode,
+      timelineOpen: workspaceMode === 'motion',
+    }));
+  }, []);
+  const toggleLeftPanel = useCallback(() => setDoc((p) => ({ ...p, leftPanelOpen: !p.leftPanelOpen })), []);
+  const toggleRightPanel = useCallback(() => setDoc((p) => ({ ...p, rightPanelOpen: !p.rightPanelOpen })), []);
   const toggleTimelineOpen = useCallback(() => setDoc((p) => ({ ...p, timelineOpen: !p.timelineOpen })), []);
   const setCamera = useCallback((updater) => {
     setDoc((p) => ({
@@ -226,6 +232,76 @@ export function useEditorState() {
     selectNode(node.id, null);
     return node;
   }, [commitNodes, doc.nodes, doc.selectedId, selectNode]);
+
+  const addSticker = useCallback((archetype = 'puff', overrides = {}) => {
+    const parentFrame = doc.nodes.find((n) => n.id === doc.selectedId && n.type === 'frame');
+    const presets = {
+      puff: { primaryText: 'Allo.', fillColor: '#FF7EC3', borderColor: '#FF1F5A', extrudeColor: '#4A081D', width: 260, height: 140 },
+      starburst: { primaryText: '¥0.00', secondaryText: 'FREE', fillColor: '#14A800', inkColor: '#FFFFFF', borderColor: '#FFFFFF', width: 156, height: 156 },
+      pill: { primaryText: 'E=mc²', fillColor: '#60A5FA', inkColor: '#0F172A', borderColor: '#DBEAFE', width: 170, height: 80 },
+      ticket: { primaryText: '100–900', secondaryText: 'WEIGHT', fillColor: '#D8CCFF', inkColor: '#23134F', borderColor: '#3B1E8C', width: 220, height: 120 },
+      tearoff: { primaryText: 'POSTER', secondaryText: 'Make a', fillColor: '#FFE53B', inkColor: '#D91C1C', width: 160, height: 184 },
+      stamp: { primaryText: 'OFL', secondaryText: 'OPEN SOURCE • ', fillColor: '#FB923C', inkColor: '#431407', width: 160, height: 160 },
+      keycap: { primaryText: '⌘K', fillColor: '#F5EFE0', inkColor: '#3A2D1F', extrudeColor: '#C2B295', width: 94, height: 88 },
+    };
+    const node = createStickerNode({
+      archetype,
+      name: `${archetype.charAt(0).toUpperCase() + archetype.slice(1)} Sticker`,
+      parentId: parentFrame?.id || null,
+      x: parentFrame ? Math.round(parentFrame.width / 2 - 110 + (Math.random() * 60 - 30)) : -110,
+      y: parentFrame ? Math.round(parentFrame.height / 2 - 70 + (Math.random() * 60 - 30)) : -70,
+      rotation: Math.round(Math.random() * 18 - 9),
+      ...(presets[archetype] || {}),
+      ...overrides,
+    });
+    commitNodes((nodes) => [...nodes, node]);
+    selectNode(node.id, null);
+    return node;
+  }, [commitNodes, doc.nodes, doc.selectedId, selectNode]);
+
+  const addGridMesh = useCallback((mode = 'modularGrid') => {
+    const node = createGridMeshNode({
+      mode,
+      x: -320,
+      y: -220,
+      width: 640,
+      height: 440,
+      centerCutout: mode === 'modularGrid',
+    });
+    commitNodes((nodes) => [...nodes, node]);
+    selectNode(node.id, null);
+    return node;
+  }, [commitNodes, selectNode]);
+
+  const addMesh3D = useCallback((geometry = 'torusKnot', customMeshData = null, meshName = null) => {
+    const node = createMesh3DNode({
+      geometry: customMeshData ? 'custom' : geometry,
+      customMeshData,
+      meshName: meshName || (geometry === 'torusKnot' ? 'Torus Knot' : geometry),
+      name: meshName || `3D ${geometry}`,
+      x: -240,
+      y: -240,
+      width: 480,
+      height: 480,
+    });
+    commitNodes((nodes) => [...nodes, node]);
+    selectNode(node.id, null);
+    return node;
+  }, [commitNodes, selectNode]);
+
+  const updateMeshPoint = useCallback((nodeId, pointId, patch, continuous = false) => {
+    const fn = continuous ? updateNodesContinuous : commitNodes;
+    fn((nodes) =>
+      nodes.map((n) =>
+        n.id === nodeId
+          ? {
+              ...n,
+              meshPoints: (n.meshPoints || []).map((pt) => (pt.id === pointId ? { ...pt, ...patch } : pt)),
+            }
+          : n
+      )
+    );
+  }, [commitNodes, updateNodesContinuous]);
 
   const addShaderRegion = useCallback((nodeId, overrides = {}) => {
     const targetId = nodeId || doc.selectedId;
@@ -543,6 +619,9 @@ export function useEditorState() {
     redo,
     setTool,
     setTheme,
+    setWorkspaceMode,
+    toggleLeftPanel,
+    toggleRightPanel,
     toggleTimelineOpen,
     setCamera,
     selectNode,
@@ -553,6 +632,10 @@ export function useEditorState() {
     addImage,
     addVideo,
     addText,
+    addSticker,
+    addGridMesh,
+    addMesh3D,
+    updateMeshPoint,
     addShaderRegion,
     updateShaderRegion,
     deleteShaderRegion,

@@ -239,6 +239,114 @@ export function createTextNode(overrides = {}) {
   };
 }
 
+export function createStickerNode(overrides = {}) {
+  return {
+    id: overrides.id || makeId('sticker'),
+    type: 'sticker',
+    name: overrides.name || 'Sticker',
+    visible: overrides.visible ?? true,
+    locked: overrides.locked ?? false,
+    parentId: overrides.parentId ?? null,
+    x: overrides.x ?? 100,
+    y: overrides.y ?? 100,
+    width: overrides.width ?? 240,
+    height: overrides.height ?? 160,
+    rotation: overrides.rotation ?? -4,
+    opacity: overrides.opacity ?? 1,
+    blendMode: overrides.blendMode || 'normal',
+    cornerRadius: 0,
+    archetype: overrides.archetype || 'puff', // puff | starburst | pill | ticket | tearoff | stamp | keycap
+    primaryText: overrides.primaryText ?? 'Allo.',
+    secondaryText: overrides.secondaryText ?? '',
+    fillColor: overrides.fillColor || '#FF78B9',
+    inkColor: overrides.inkColor || '#18181B',
+    borderColor: overrides.borderColor || '#FFFFFF',
+    extrudeColor: overrides.extrudeColor || '#581228',
+    borderWidth: overrides.borderWidth ?? 10,
+    extrudeDepth: overrides.extrudeDepth ?? 14,
+    cutout: { ...createDefaultCutout(), ...(overrides.cutout || {}) },
+    depthMap: { ...createDefaultDepthMap(), ...(overrides.depthMap || {}) },
+    effects: buildEffectsFromPresetOrOverride(overrides.presetId || null, overrides.effects),
+    regions: Array.isArray(overrides.regions) ? overrides.regions : [],
+  };
+}
+
+export function createGridMeshNode(overrides = {}) {
+  return {
+    id: overrides.id || makeId('grid'),
+    type: 'gridMesh',
+    name: overrides.name || (overrides.mode === 'interactiveMesh' ? 'Interactive Mesh' : 'Modular Grid'),
+    visible: overrides.visible ?? true,
+    locked: overrides.locked ?? false,
+    parentId: overrides.parentId ?? null,
+    x: overrides.x ?? 0,
+    y: overrides.y ?? 0,
+    width: overrides.width ?? 640,
+    height: overrides.height ?? 420,
+    rotation: overrides.rotation ?? 0,
+    opacity: overrides.opacity ?? 1,
+    blendMode: overrides.blendMode || 'normal',
+    cornerRadius: overrides.cornerRadius ?? 14,
+    mode: overrides.mode || 'modularGrid', // 'modularGrid' | 'interactiveMesh'
+    columns: overrides.columns ?? 16,
+    rows: overrides.rows ?? 10,
+    symbolSet: overrides.symbolSet || 'omega', // omega | bauhaus | truchet | dots
+    flow: overrides.flow || 'organic', // organic | diagonal | radial
+    colors: overrides.colors ? [...overrides.colors] : ['#1F7A3E', '#FF6B1A', '#1E70EB', '#A855F7', '#F43F5E'],
+    seed: overrides.seed ?? 3.2,
+    animate: overrides.animate ?? true,
+    centerCutout: overrides.centerCutout ?? true,
+    cutoutColor: overrides.cutoutColor || '#050507',
+    backgroundColor: overrides.backgroundColor || '#0F172A',
+    meshSmoothness: overrides.meshSmoothness ?? 0.85,
+    meshDrift: overrides.meshDrift ?? true,
+    meshPoints: overrides.meshPoints || [
+      { id: 'pt-1', x: 0.2, y: 0.24, color: '#3B82F6', radius: 0.7 },
+      { id: 'pt-2', x: 0.8, y: 0.28, color: '#EC4899', radius: 0.68 },
+      { id: 'pt-3', x: 0.25, y: 0.8, color: '#10B981', radius: 0.68 },
+      { id: 'pt-4', x: 0.76, y: 0.76, color: '#F59E0B', radius: 0.65 },
+    ],
+    cutout: { ...createDefaultCutout(), ...(overrides.cutout || {}) },
+    depthMap: { ...createDefaultDepthMap(), ...(overrides.depthMap || {}) },
+    effects: buildEffectsFromPresetOrOverride(overrides.presetId || null, overrides.effects),
+    regions: Array.isArray(overrides.regions) ? overrides.regions : [],
+  };
+}
+
+export function createMesh3DNode(overrides = {}) {
+  return {
+    id: overrides.id || makeId('mesh3d'),
+    type: 'mesh3d',
+    name: overrides.name || '3D Sculpture',
+    visible: overrides.visible ?? true,
+    locked: overrides.locked ?? false,
+    parentId: overrides.parentId ?? null,
+    x: overrides.x ?? 40,
+    y: overrides.y ?? 40,
+    width: overrides.width ?? 480,
+    height: overrides.height ?? 480,
+    rotation: overrides.rotation ?? 0,
+    opacity: overrides.opacity ?? 1,
+    blendMode: overrides.blendMode || 'normal',
+    cornerRadius: overrides.cornerRadius ?? 0,
+    geometry: overrides.geometry || 'torusKnot', // torusKnot | sphere | icosahedron | cube | capsule | custom
+    customMeshData: overrides.customMeshData || null,
+    meshName: overrides.meshName || 'Torus Knot',
+    material: overrides.material || 'iridescent', // iridescent | chrome | clay | thermal | depth | wireframe
+    baseColor: overrides.baseColor || '#6366F1',
+    accentColor: overrides.accentColor || '#F472B6',
+    rotX: overrides.rotX ?? 18,
+    rotY: overrides.rotY ?? 0,
+    rotZ: overrides.rotZ ?? 0,
+    autoSpin: overrides.autoSpin ?? true,
+    scale: overrides.scale ?? 1.0,
+    cutout: { ...createDefaultCutout(), ...(overrides.cutout || {}) },
+    depthMap: { ...createDefaultDepthMap(), ...(overrides.depthMap || {}) },
+    effects: buildEffectsFromPresetOrOverride(overrides.presetId || null, overrides.effects),
+    regions: Array.isArray(overrides.regions) ? overrides.regions : [],
+  };
+}
+
 export function cloneNodeWithNewId(node) {
   const cloned = JSON.parse(JSON.stringify(node));
   cloned.id = makeId(node.type);

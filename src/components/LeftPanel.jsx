@@ -12,13 +12,20 @@ import {
   Trash2,
   Copy,
   Plus,
+  Sticker,
+  LayoutGrid,
+  Box,
 } from 'lucide-react';
 import { LOOK_PRESETS } from '../data/presets';
+import { STICKER_ARCHETYPES } from '../engine/StickerRenderer';
 
 function nodeIcon(type) {
   if (type === 'frame') return Frame;
   if (type === 'image') return ImageIcon;
   if (type === 'video') return Video;
+  if (type === 'sticker') return Sticker;
+  if (type === 'gridMesh') return LayoutGrid;
+  if (type === 'mesh3d') return Box;
   return Type;
 }
 
@@ -34,6 +41,10 @@ export default function LeftPanel({
   onReorderNodes,
   onAddFrame,
   onAddText,
+  onAddSticker,
+  onAddGridMesh,
+  onAddMesh3D,
+  onOpenBridge,
   onTriggerImageUpload,
   onTriggerVideoUpload,
   onAddRegion,
@@ -173,13 +184,20 @@ export default function LeftPanel({
 
   return (
     <aside className="fg-left-panel">
-      <div className="fg-panel-tabs">
+      <div className="fg-panel-tabs three">
         <button
           type="button"
           className={`fg-panel-tab ${tab === 'layers' ? 'active' : ''}`}
           onClick={() => setTab('layers')}
         >
           Layers
+        </button>
+        <button
+          type="button"
+          className={`fg-panel-tab ${tab === 'engines' ? 'active' : ''}`}
+          onClick={() => setTab('engines')}
+        >
+          Engines
         </button>
         <button
           type="button"
@@ -190,7 +208,66 @@ export default function LeftPanel({
         </button>
       </div>
 
-      {tab === 'layers' ? (
+      {tab === 'engines' ? (
+        <div className="fg-looks-scroll fg-scroll">
+          <div className="pp-engine-group">
+            <div className="pp-engine-title">Die-Cut Stickers</div>
+            <div className="pp-engine-grid">
+              {STICKER_ARCHETYPES.map((arch) => (
+                <button
+                  key={arch.id}
+                  type="button"
+                  className="pp-engine-chip"
+                  onClick={() => onAddSticker(arch.id)}
+                >
+                  <Sticker size={12} />
+                  <span>{arch.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="pp-engine-group">
+            <div className="pp-engine-title">Grid & Mesh</div>
+            <div className="pp-engine-stack">
+              <button type="button" className="pp-engine-card" onClick={() => onAddGridMesh('modularGrid')}>
+                <LayoutGrid size={14} />
+                <div>
+                  <strong>Modular Grid</strong>
+                  <span>Omega-style symbol grid</span>
+                </div>
+              </button>
+              <button type="button" className="pp-engine-card" onClick={() => onAddGridMesh('interactiveMesh')}>
+                <Sparkles size={14} />
+                <div>
+                  <strong>Interactive Mesh</strong>
+                  <span>Draggable color pins</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <div className="pp-engine-group">
+            <div className="pp-engine-title">3D & Blender Bridge</div>
+            <div className="pp-engine-stack">
+              <button type="button" className="pp-engine-card" onClick={() => onAddMesh3D('torusKnot')}>
+                <Box size={14} />
+                <div>
+                  <strong>Torus Knot 3D</strong>
+                  <span>Iridescent WebGL mesh</span>
+                </div>
+              </button>
+              <button type="button" className="pp-engine-card" onClick={() => onOpenBridge('blender')}>
+                <Plus size={14} />
+                <div>
+                  <strong>Import from Blender</strong>
+                  <span>.glb / .obj + add-on</span>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : tab === 'layers' ? (
         <>
           <div className="fg-quick-add">
             <button type="button" onClick={onAddFrame} title="Add Frame">
