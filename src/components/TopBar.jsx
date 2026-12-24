@@ -14,6 +14,7 @@ import {
   Maximize2,
 } from 'lucide-react';
 import { STARTER_TEMPLATES } from '../data/starterScenes';
+import BrandMark from './BrandMark';
 
 export default function TopBar({
   theme,
@@ -63,7 +64,7 @@ export default function TopBar({
         </button>
 
         <div className="pp-brand">
-          <span className="pp-brand-dot" />
+          <BrandMark size={15} />
           <span>Ditherrr</span>
         </div>
 

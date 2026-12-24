@@ -1,0 +1,28 @@
+/**
+ * Brand-Ready Neutral Design Tokens
+ * Drop your custom logo into src/components/BrandMark.jsx and override these
+ * CSS variables when you finalize your brand color system.
+ */
+:root {
+  --brand-accent: #0D99FF;
+  --brand-accent-hover: #0A84DF;
+  --brand-accent-subtle: rgba(13, 153, 255, 0.14);
+  --brand-region: #8B5CF6;
+  --brand-region-subtle: rgba(139, 92, 246, 0.16);
+  --brand-snap: #FF2D78;
+
+  /* Neutral Studio Surfaces (no decorative gradients) */
+  --brand-canvas-dark: #1E1E1E;
+  --brand-panel-dark: rgba(34, 34, 36, 0.94);
+  --brand-surface-dark: #2C2C2E;
+  --brand-input-dark: #1A1A1C;
+
+  --brand-canvas-light: #F2F2F4;
+  --brand-panel-light: rgba(255, 255, 255, 0.95);
+  --brand-surface-light: #F4F4F6;
+  --brand-input-light: #EEEEF0;
+
+  /* Motion Curves (Emil Kowalski — fast, grounded, interruptible) */
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-press: cubic-bezier(0.32, 0.72, 0, 1);
+}

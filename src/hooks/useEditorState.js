@@ -1,6 +1,5 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import {
-  createFrameNode,
   createImageNode,
   createVideoNode,
   createTextNode,
@@ -11,6 +10,8 @@ import {
   cloneNodeWithNewId,
 } from '../data/sceneModel';
 import { STARTER_TEMPLATES } from '../data/starterScenes';
+import { createEmptyFrame } from '../data/framePresets';
+import { parseNaturalAgentCommand, installWindowAgentBridge } from '../utils/agentBridge';
 import { shufflePaletteColors, randomizeGradientState, createStateFromPreset } from '../data/presets';
 import { EFFECT_MAP } from '../data/effects';
 
@@ -19,19 +20,22 @@ const ONBOARDING_KEY = 'ditherrr_onboarding_done_v2';
 
 function loadInitialDocument() {
   const starter = STARTER_TEMPLATES[0].build();
+  const initialPageId = 'page-1';
   return {
     theme: 'dark',
     workspaceMode: 'design', // 'design' | 'motion'
     leftPanelOpen: true,
     rightPanelOpen: true,
     activeTemplateId: STARTER_TEMPLATES[0].id,
+    activePageId: initialPageId,
+    pages: [{ id: initialPageId, name: 'Page 1', nodes: starter.nodes, timeline: starter.timeline }],
     tool: 'select', // select | frame | sticker | gridMesh | mesh3d | image | video | text | region | hand
     nodes: starter.nodes,
     selectedId: starter.selectedId,
     selectedRegionId: starter.selectedRegionId,
     timeline: starter.timeline,
     timelineOpen: false,
-    camera: { x: 0, y: 0, z: 0.92 },
+    camera: { x: 0, y: 0, z: 1.0 },
     onboarding: { open: false, step: 0 },
   };
 }
@@ -173,10 +177,70 @@ export function useEditorState() {
   }, [commitNodes, updateNodesContinuous]);
 
   const addFrame = useCallback(() => {
-    const node = createFrameNode({ x: -240 + Math.random() * 60, y: -240 + Math.random() * 60, name: `Frame ${doc.nodes.length + 1}` });
+    const node = createEmptyFrame(640, 380, `Frame ${doc.nodes.length + 1}`, '#FFFFFF');
     commitNodes((nodes) => [...nodes, node]);
     selectNode(node.id, null);
   }, [commitNodes, doc.nodes.length, selectNode]);
+
+  const addEmptyFrame = useCallback((width = 640, height = 380, name = 'Frame', backgroundColor = '#FFFFFF') => {
+    const offset = (doc.nodes.filter((n) => n.type === 'frame').length % 4) * 28;
+    const node = createEmptyFrame(width, height, name, backgroundColor);
+    node.x += offset;
+    node.y += offset;
+    commitNodes((nodes) => [...nodes, node]);
+    selectNode(node.id, null);
+    return node;
+  }, [commitNodes, doc.nodes, selectNode]);
+
+  // Multi-page management (Figma & Paper.design)
+  const addPage = useCallback(() => {
+    setDoc((prev) => {
+      const nextNum = (prev.pages?.length || 1) + 1;
+      const newPageId = `page-${Date.now().toString(36)}`;
+      const freshFrame = createEmptyFrame(640, 380, 'Frame', '#FFFFFF');
+      const syncedPages = (prev.pages || []).map((pg) =>
+        pg.id === prev.activePageId ? { ...pg, nodes: prev.nodes, timeline: prev.timeline } : pg
+      );
+      const newPage = { id: newPageId, name: `Page ${nextNum}`, nodes: [freshFrame], timeline: prev.timeline };
+      return {
+        ...prev,
+        pages: [...syncedPages, newPage],
+        activePageId: newPageId,
+        nodes: newPage.nodes,
+        selectedId: freshFrame.id,
+        selectedRegionId: null,
+      };
+    });
+  }, []);
+
+  const selectPage = useCallback((pageId) => {
+    setDoc((prev) => {
+      if (pageId === prev.activePageId) return prev;
+      const syncedPages = (prev.pages || []).map((pg) =>
+        pg.id === prev.activePageId ? { ...pg, nodes: prev.nodes, timeline: prev.timeline } : pg
+      );
+      const target = syncedPages.find((pg) => pg.id === pageId);
+      if (!target) return prev;
+      return {
+        ...prev,
+        pages: syncedPages,
+        activePageId: target.id,
+        nodes: target.nodes,
+        timeline: target.timeline,
+        selectedId: target.nodes[0]?.id || null,
+        selectedRegionId: null,
+      };
+    });
+  }, []);
+
+  const renamePage = useCallback((pageId, name) => {
+    const clean = String(name || '').trim();
+    if (!clean) return;
+    setDoc((prev) => ({
+      ...prev,
+      pages: (prev.pages || []).map((pg) => (pg.id === pageId ? { ...pg, name: clean } : pg)),
+    }));
+  }, []);
 
   const addImage = useCallback((src, name = 'Image', dims = {}) => {
     const parentFrame = doc.nodes.find((n) => n.id === doc.selectedId && n.type === 'frame')
@@ -609,6 +673,62 @@ export function useEditorState() {
   const selectedNode = doc.nodes.find((n) => n.id === doc.selectedId) || null;
   const selectedRegion = selectedNode?.regions?.find((r) => r.id === doc.selectedRegionId) || null;
 
+  const runAgentCommand = useCallback((prompt) => {
+    const intent = parseNaturalAgentCommand(prompt);
+    if (!intent) return 'Enter a command';
+    switch (intent.action) {
+      case 'create_frame':
+        addEmptyFrame(intent.width, intent.height, intent.name, '#FFFFFF');
+        return `Created ${intent.width}×${intent.height} frame`;
+      case 'toggle_motion':
+        setWorkspaceMode(intent.mode);
+        return intent.mode === 'motion' ? 'Opened Motion timeline' : 'Switched to Design mode';
+      case 'set_fill': {
+        const targetId = doc.selectedId || doc.nodes[0]?.id;
+        if (targetId) updateNode(targetId, { fillType: 'solid', backgroundColor: intent.color });
+        return `Set fill to ${intent.color}`;
+      }
+      case 'add_sticker':
+        addSticker(intent.archetype);
+        return `Added ${intent.archetype} sticker`;
+      case 'add_grid_mesh':
+        addGridMesh(intent.mode);
+        return intent.mode === 'interactiveMesh' ? 'Added Interactive Mesh' : 'Added Modular Grid';
+      case 'add_mesh_3d':
+        addMesh3D(intent.geometry);
+        return `Added 3D ${intent.geometry}`;
+      case 'add_region':
+        addShaderRegion();
+        return 'Added Shader Region mask';
+      case 'apply_shader': {
+        const targetId = doc.selectedId || doc.nodes[0]?.id;
+        if (targetId) toggleEffect(targetId, doc.selectedRegionId, intent.effectId);
+        return `Toggled ${intent.effectId} shader`;
+      }
+      case 'add_text':
+        addText();
+        return 'Added text layer';
+      default:
+        return 'Try: "create 1080×1350 frame" or "apply thermal"';
+    }
+  }, [addEmptyFrame, setWorkspaceMode, doc.selectedId, doc.selectedRegionId, doc.nodes, updateNode, addSticker, addGridMesh, addMesh3D, addShaderRegion, toggleEffect, addText]);
+
+  // Register live browser Agent bridge (window.DITHERRR_AGENT)
+  useEffect(() => {
+    return installWindowAgentBridge({
+      listNodes: () => doc.nodes.map((n) => ({ id: n.id, type: n.type, name: n.name, width: n.width, height: n.height })),
+      getSceneJSON: () => ({ pages: doc.pages, activePageId: doc.activePageId, nodes: doc.nodes, timeline: doc.timeline }),
+      runCommand: runAgentCommand,
+      createEmptyFrame: addEmptyFrame,
+      addSticker,
+      addGridMesh,
+      addMesh3D,
+      addText,
+      setWorkspaceMode,
+      toggleEffect,
+    });
+  }, [doc.nodes, doc.pages, doc.activePageId, doc.timeline, runAgentCommand, addEmptyFrame, addSticker, addGridMesh, addMesh3D, addText, setWorkspaceMode, toggleEffect]);
+
   return {
     doc,
     selectedNode,
@@ -629,6 +749,10 @@ export function useEditorState() {
     updateNode,
     updateNodeNested,
     addFrame,
+    addEmptyFrame,
+    addPage,
+    selectPage,
+    renamePage,
     addImage,
     addVideo,
     addText,
@@ -653,6 +777,7 @@ export function useEditorState() {
     updateKeyframe,
     deleteKeyframe,
     applyAnimationPreset,
+    runAgentCommand,
     setOnboarding,
   };
 }

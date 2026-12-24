@@ -30,6 +30,11 @@ function nodeIcon(type) {
 }
 
 export default function LeftPanel({
+  pages = [],
+  activePageId,
+  onAddPage,
+  onSelectPage,
+  onRenamePage,
   nodes,
   selectedId,
   selectedRegionId,
@@ -269,6 +274,32 @@ export default function LeftPanel({
         </div>
       ) : tab === 'layers' ? (
         <>
+          {/* Figma / Paper.design Pages section */}
+          <div className="pp-pages-sec">
+            <div className="pp-pages-head">
+              <span>Pages</span>
+              <button type="button" onClick={onAddPage} title="Add new page">
+                <Plus size={12} />
+              </button>
+            </div>
+            <div className="pp-pages-list">
+              {pages.map((pg) => (
+                <button
+                  key={pg.id}
+                  type="button"
+                  className={`pp-page-item ${pg.id === activePageId ? 'active' : ''}`}
+                  onClick={() => onSelectPage(pg.id)}
+                  onDoubleClick={() => {
+                    const next = window.prompt('Rename page', pg.name);
+                    if (next) onRenamePage(pg.id, next);
+                  }}
+                >
+                  <span>{pg.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="fg-quick-add">
             <button type="button" onClick={onAddFrame} title="Add Frame">
               <Plus size={11} /> Frame

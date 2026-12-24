@@ -1,5 +1,5 @@
 import { createDefaultEffectsState, EFFECT_MAP } from './effects';
-import { getPresetById, DEFAULT_PRESET_ID } from './presets';
+import { getPresetById } from './presets';
 
 let _uidCounter = 1;
 export function makeId(prefix = 'node') {
@@ -95,26 +95,27 @@ function buildEffectsFromPresetOrOverride(presetId, customEffects) {
 }
 
 export function createFrameNode(overrides = {}) {
-  const preset = getPresetById(overrides.presetId || DEFAULT_PRESET_ID);
+  const hasExplicitPreset = Boolean(overrides.presetId);
+  const preset = hasExplicitPreset ? getPresetById(overrides.presetId) : null;
   return {
     id: overrides.id || makeId('frame'),
     type: 'frame',
-    name: overrides.name || 'Frame 1',
+    name: overrides.name || 'Frame',
     visible: overrides.visible ?? true,
     locked: overrides.locked ?? false,
     parentId: overrides.parentId ?? null,
-    x: overrides.x ?? 0,
-    y: overrides.y ?? 0,
-    width: overrides.width ?? 580,
-    height: overrides.height ?? 580,
+    x: overrides.x ?? -320,
+    y: overrides.y ?? -190,
+    width: overrides.width ?? 640,
+    height: overrides.height ?? 380,
     rotation: overrides.rotation ?? 0,
     opacity: overrides.opacity ?? 1,
     blendMode: overrides.blendMode || 'normal',
-    cornerRadius: overrides.cornerRadius ?? 16,
+    cornerRadius: overrides.cornerRadius ?? 0,
     clipContent: overrides.clipContent ?? true,
-    fillType: overrides.fillType || 'shader', // 'shader' | 'solid' | 'transparent'
-    backgroundColor: overrides.backgroundColor || '#111114',
-    colors: overrides.colors ? [...overrides.colors] : [...preset.colors],
+    fillType: overrides.fillType || (hasExplicitPreset ? 'shader' : 'solid'), // 'solid' | 'shader' | 'transparent'
+    backgroundColor: overrides.backgroundColor || '#FFFFFF',
+    colors: overrides.colors ? [...overrides.colors] : (preset ? [...preset.colors] : ['#FFFFFF', '#E5E7EB', '#9CA3AF', '#4B5563', '#111827']),
     gradient: {
       type: 'marble',
       scale: 1.18,
@@ -123,7 +124,7 @@ export function createFrameNode(overrides = {}) {
       contrast: 1.14,
       brightness: 0,
       seed: 3.4,
-      ...(preset.gradient || {}),
+      ...(preset?.gradient || {}),
       ...(overrides.gradient || {}),
     },
     motion: {
@@ -131,13 +132,13 @@ export function createFrameNode(overrides = {}) {
       speed: 0.85,
       mode: 'flow',
       interactive: true,
-      ...(preset.motion || {}),
+      ...(preset?.motion || {}),
       ...(overrides.motion || {}),
     },
     cutout: { ...createDefaultCutout(), ...(overrides.cutout || {}) },
     depthMap: { ...createDefaultDepthMap(), ...(overrides.depthMap || {}) },
     effects: buildEffectsFromPresetOrOverride(
-      overrides.presetId !== undefined ? overrides.presetId : DEFAULT_PRESET_ID,
+      hasExplicitPreset ? overrides.presetId : null,
       overrides.effects
     ),
     regions: Array.isArray(overrides.regions) ? overrides.regions : [],

@@ -1,4 +1,6 @@
 /* ─── Figma-Like Studio Design System (Dark default + Light toggle) ─────── */
+@import './styles/brandTokens.css';
+
 :root {
   --font-ui: 'Geist', -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
   --accent: #0D99FF;
@@ -1543,3 +1545,261 @@ button:disabled {
   font-size: 10.5px;
   line-height: 1.5;
 }
+
+/* ─── Clean Neutral Brand Overrides (No decorative UI gradients) ────────── */
+.pp-brand-dot,
+.fg-brand-dot {
+  background: currentColor;
+}
+.pp-connect-pill {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+.pp-app.light .pp-connect-pill { color: var(--text); }
+
+/* Pages section in LeftPanel */
+.pp-pages-sec {
+  padding: 6px 10px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.pp-pages-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-3);
+  margin-bottom: 4px;
+}
+.pp-pages-head button {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-2);
+}
+.pp-pages-head button:hover { background: var(--bg-elevated); color: var(--text); }
+.pp-pages-list { display: flex; flex-direction: column; gap: 2px; }
+.pp-page-item {
+  width: 100%;
+  text-align: left;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+.pp-page-item:hover { background: var(--bg-elevated); color: var(--text); }
+.pp-page-item.active { background: var(--bg-elevated); color: var(--text); font-weight: 600; }
+
+/* Dock stack + Figma UI3 "Open Motion timeline" pill */
+.pp-dock-stack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.pp-motion-cue {
+  pointer-events: auto;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 9px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  backdrop-filter: blur(18px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+.pp-motion-cue:hover { background: var(--bg-elevated); }
+.pp-motion-cue:active { transform: scale(0.96); }
+.pp-dock-btn.active-subtle { background: var(--bg-elevated); color: var(--text); }
+
+/* Empty Frame Dimension Picker Popover */
+.pp-frame-picker {
+  pointer-events: auto;
+  position: absolute;
+  bottom: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 316px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  backdrop-filter: blur(22px);
+  box-shadow: var(--shadow-pop);
+  overflow: hidden;
+  z-index: 70;
+}
+.pp-fp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.pp-fp-groups { max-height: 260px; padding: 8px 10px; display: flex; flex-direction: column; gap: 10px; }
+.pp-fp-group-label {
+  font-size: 9.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-3);
+  margin-bottom: 4px;
+}
+.pp-fp-list { display: flex; flex-direction: column; gap: 2px; }
+.pp-fp-item {
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+}
+.pp-fp-item:hover { background: var(--bg-elevated); }
+.pp-fp-dim { font-size: 10.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.pp-fp-custom {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--border);
+}
+.pp-fp-custom input {
+  width: 68px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  padding: 0 6px;
+  font-size: 11px;
+  outline: none;
+}
+.pp-fp-x { color: var(--text-3); font-size: 11px; }
+.pp-fp-create {
+  margin-left: auto;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Floating AI Agent Bar */
+.pp-agent-wrap {
+  position: fixed;
+  bottom: 108px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 580px));
+  min-width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  z-index: 60;
+}
+.pp-agent-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+}
+.pp-agent-chips button {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 99px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  color: var(--text-2);
+  font-size: 10.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  backdrop-filter: blur(16px);
+}
+.pp-agent-chips button:hover { color: var(--text); border-color: var(--border-strong); }
+.pp-agent-chips button.mcp { color: var(--accent); border-color: rgba(13, 153, 255, 0.35); }
+.pp-agent-bar {
+  height: 44px;
+  padding: 0 8px 0 12px;
+  border-radius: 14px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-strong);
+  backdrop-filter: blur(22px);
+  box-shadow: var(--shadow-pop);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pp-agent-icon { color: var(--text-2); flex-shrink: 0; }
+.pp-agent-bar input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  outline: none;
+  font-size: 12.5px;
+  color: var(--text);
+}
+.pp-agent-status {
+  font-size: 10px;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.pp-agent-send {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Status dot & Multi-3D Connector Cards */
+.pp-status-dot {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 600;
+  color: #10B981;
+  background: rgba(16, 185, 129, 0.14);
+  padding: 2px 7px;
+  border-radius: 99px;
+}
+.pp-3d-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.pp-3d-card {
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--bg-input);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  align-items: flex-start;
+}
+.pp-3d-card-head { display: flex; align-items: center; gap: 5px; font-size: 11.5px; }
+.pp-3d-card span { font-size: 10px; color: var(--text-2); line-height: 1.35; }

@@ -239,6 +239,31 @@ export function getSculptureBustArt() {
 
 export const STARTER_TEMPLATES = [
   {
+    id: 'blank-canvas',
+    name: 'Blank Frame',
+    description: 'Clean empty #FFFFFF frame ready for design, media, or shaders.',
+    build() {
+      const frame = createFrameNode({
+        id: 'frame-blank',
+        name: 'Frame',
+        presetId: null,
+        fillType: 'solid',
+        backgroundColor: '#FFFFFF',
+        cornerRadius: 0,
+        x: -320,
+        y: -190,
+        width: 640,
+        height: 380,
+      });
+      return {
+        nodes: [frame],
+        selectedId: frame.id,
+        selectedRegionId: null,
+        timeline: createDefaultTimeline({ duration: 8, isPlaying: false }),
+      };
+    },
+  },
+  {
     id: 'bricks-studio',
     name: 'Bricks & Glass',
     description: '3D LEGO bricks frame + draggable Liquid Glass region + Aura Glow headline.',

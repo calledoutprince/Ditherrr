@@ -15,6 +15,7 @@ import OnboardingTour from './components/OnboardingTour';
 import ExportModal from './components/ExportModal';
 import CommandPalette from './components/CommandPalette';
 import BridgeModal from './components/BridgeModal';
+import AgentBar from './components/AgentBar';
 import './index.css';
 
 const PANEL_SPRING = { type: 'spring', stiffness: 420, damping: 36, mass: 0.8 };
@@ -28,6 +29,7 @@ export default function App() {
   const [exportOpen, setExportOpen] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [bridgeTab, setBridgeTab] = useState(null);
+  const [agentBarOpen, setAgentBarOpen] = useState(false);
   const [toast, setToast] = useState(null);
   const toastRef = useRef(null);
 
@@ -95,6 +97,7 @@ export default function App() {
         setExportOpen(false);
         setCommandOpen(false);
         setBridgeTab(null);
+        setAgentBarOpen(false);
         return;
       }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !isInput) {
@@ -114,7 +117,8 @@ export default function App() {
         editor.toggleRightPanel();
       } else if (k === 'v') editor.setTool('select');
       else if (k === 'h') editor.setTool('hand');
-      else if (k === 'f') editor.addFrame();
+      else if (k === 'a') setAgentBarOpen((v) => !v);
+      else if (k === 'f') editor.addEmptyFrame(640, 380, 'Frame', '#FFFFFF');
       else if (k === 's') editor.addSticker('puff');
       else if (k === 'g') editor.addGridMesh('modularGrid');
       else if (k === 'b') setBridgeTab('blender');
@@ -229,7 +233,7 @@ export default function App() {
         onToggleLeft={editor.toggleLeftPanel}
         onToggleRight={editor.toggleRightPanel}
         onOpenCommand={() => setCommandOpen(true)}
-        onOpenBridge={(tab) => setBridgeTab(tab)}
+        onOpenBridge={() => setBridgeTab('agents')}
         onOpenGuide={() => editor.setOnboarding({ open: true, step: 0 })}
         onOpenExport={() => setExportOpen(true)}
       />
@@ -245,6 +249,11 @@ export default function App() {
             transition={PANEL_SPRING}
           >
             <LeftPanel
+              pages={editor.doc.pages}
+              activePageId={editor.doc.activePageId}
+              onAddPage={editor.addPage}
+              onSelectPage={editor.selectPage}
+              onRenamePage={editor.renamePage}
               nodes={editor.doc.nodes}
               selectedId={editor.doc.selectedId}
               selectedRegionId={editor.doc.selectedRegionId}
@@ -307,13 +316,33 @@ export default function App() {
         )}
       </AnimatePresence>
 
+      {/* Floating AI Agent Prompt Bar (inspired by modern agentic canvas) */}
+      <AgentBar
+        open={agentBarOpen}
+        onClose={() => setAgentBarOpen(false)}
+        onRunPrompt={(prompt) => {
+          const msg = editor.runAgentCommand(prompt);
+          notify(msg);
+          return msg;
+        }}
+        onOpenMcp={() => {
+          setAgentBarOpen(false);
+          setBridgeTab('agents');
+        }}
+      />
+
       {/* Figma UI3 Floating Bottom Dock with Design | Motion Switch */}
       <BottomDock
         tool={editor.doc.tool}
         workspaceMode={editor.doc.workspaceMode}
+        agentBarOpen={agentBarOpen}
+        onToggleAgentBar={() => setAgentBarOpen((v) => !v)}
         onSetWorkspaceMode={editor.setWorkspaceMode}
         onSelectTool={editor.setTool}
-        onAddFrame={editor.addFrame}
+        onCreateEmptyFrame={(w, h, name, fill) => {
+          editor.addEmptyFrame(w, h, name, fill);
+          notify(`Created ${w}×${h} frame`);
+        }}
         onAddSticker={(arch) => {
           editor.addSticker(arch);
           notify('Added Die-Cut Sticker');

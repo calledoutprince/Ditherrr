@@ -2,6 +2,38 @@
  * External Tool Bridges: Blender Add-on generator, Framer Code Component, React snippet.
  */
 
+export const THREED_CONNECTORS = [
+  { id: 'blender', name: 'Blender 3.6 / 4.x', formats: '.glb, .obj', desc: 'Native N-panel add-on exports selected meshes directly to GLB.' },
+  { id: 'c4d', name: 'Cinema 4D', formats: '.glb, .obj', desc: 'Script Manager exporter sends active scenes with normals intact.' },
+  { id: 'spline', name: 'Spline', formats: '.glb, .obj', desc: 'Export as GLB from Spline and drop straight onto any Ditherrr frame.' },
+  { id: 'universal', name: 'Maya / Houdini / Rhino', formats: '.glb, .obj', desc: 'Any standard glTF 2.0 binary or Wavefront OBJ mesh works natively.' },
+];
+
+export function generateC4DExportScript() {
+  return `"""
+Ditherrr Bridge for Cinema 4D (Script Manager)
+Exports the active Cinema 4D document to Wavefront OBJ for Ditherrr Studio.
+"""
+import c4d
+import os
+
+def main():
+    out_dir = os.path.expanduser("~/Desktop/ditherrr_exports")
+    os.makedirs(out_dir, exist_ok=True)
+    out_path = os.path.join(out_dir, "c4d_mesh.obj")
+    c4d.documents.SaveDocument(
+        doc,
+        out_path,
+        c4d.SAVEDOCUMENTFLAGS_DONTADDTORECENTLIST,
+        c4d.FORMAT_OBJ2EXPORT,
+    )
+    c4d.gui.MessageDialog("Exported to " + out_path + "\\nDrop into Ditherrr Studio!")
+
+if __name__ == "__main__":
+    main()
+`;
+}
+
 export function generateBlenderAddonScript() {
   return `bl_info = {
     "name": "Ditherrr Bridge",
