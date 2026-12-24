@@ -1,6 +1,6 @@
 # Ditherrr — User Psychology, UX Ergonomics & Studio Research
 
-> Companion docs: [agency-user-research.md](./agency-user-research.md) · [Figma Paper Research](./Figma%20Paper%20Research)
+> Companion docs: [agency-user-research.md](./agency-user-research.md) · [ai-models-research.md](./ai-models-research.md) · [architecture-stack.md](./architecture-stack.md) · [Figma Paper Research](./Figma%20Paper%20Research)
 
 This document captures the **cognitive psychology laws** and **agency UX principles** that govern every interface decision in Ditherrr.
 

@@ -510,3 +510,63 @@ button:disabled { opacity: 0.35; cursor: not-allowed; }
 .fg-onb-nav { width: 24px; height: 24px; border-radius: 6px; border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; }
 
 .fg-toast { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 120; padding: 6px 13px; border-radius: 99px; background: #141416; color: #FFF; border: 1px solid rgba(255, 255, 255, 0.14); font-size: 11px; font-weight: 500; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35); pointer-events: none; }
+
+/* ─── v0.10.0 Calm Left Panel, 3-Tab Right Inspector, Frame Accordion & Brush ─── */
+:root { --ease-out: cubic-bezier(0.22, 1, 0.36, 1); }
+
+.ui-sidebar.calm-left { width: 232px; flex: 0 0 232px; height: 100%; border-right: 1px solid var(--border); background: var(--bg-panel); display: flex; flex-direction: column; }
+.ui-doc-meta { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; flex: 1; text-align: left; }
+.ui-doc-sub { font-size: 9.5px; color: var(--text-3); line-height: 1.1; }
+.ui-head-icons { display: flex; align-items: center; gap: 2px; }
+.ui-sidebar-foot { height: 38px; padding: 0 8px; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.ui-foot-btn { height: 26px; padding: 0 8px; border-radius: 6px; font-size: 10.5px; color: var(--text-2); display: inline-flex; align-items: center; gap: 5px; transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out), transform 120ms var(--ease-out); }
+.ui-foot-btn:hover { background: var(--bg-elevated); color: var(--text); }
+.ui-foot-btn:active { transform: scale(0.97); }
+.ui-foot-btn.icon-only { margin-left: auto; padding: 0 7px; }
+
+.ui-insp-tabs.three { grid-template-columns: repeat(3, 1fr); }
+.ui-context-head { height: 36px; padding: 0 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; font-weight: 600; color: var(--text); }
+
+/* Figma-style collapsible Frame Dimensions accordion */
+.ui-frame-acc { border-bottom: 1px solid var(--border); }
+.ui-frame-acc-head { width: 100%; height: 34px; padding: 0 12px; display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; color: var(--text); transition: background-color 120ms var(--ease-out); }
+.ui-frame-acc-head:hover { background: var(--bg-elevated); }
+.ui-frame-acc-list { padding: 2px 6px 8px; display: flex; flex-direction: column; gap: 1px; }
+.ui-frame-preset-row { width: 100%; height: 28px; padding: 0 8px 0 22px; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--text); transition: background-color 120ms var(--ease-out), transform 100ms var(--ease-out); }
+.ui-frame-preset-row:hover { background: var(--bg-elevated); }
+.ui-frame-preset-row:active { transform: scale(0.985); }
+.ui-fp-name { font-weight: 500; }
+.ui-fp-size { font-size: 10.5px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+/* Brush / Paint / Spray controls */
+.ui-brush-row { width: 100%; padding: 7px 9px; border-radius: 7px; border: 1px solid var(--border); background: var(--bg-input); display: flex; align-items: center; gap: 8px; text-align: left; transition: border-color 120ms var(--ease-out), background-color 120ms var(--ease-out), transform 100ms var(--ease-out); }
+.ui-brush-row:hover { background: var(--bg-elevated); }
+.ui-brush-row:active { transform: scale(0.98); }
+.ui-brush-row.active { border-color: var(--accent); background: var(--brand-accent-subtle); color: var(--text); }
+.ui-brush-row div { display: flex; flex-direction: column; gap: 1px; }
+.ui-brush-row strong { font-size: 11px; font-weight: 600; }
+.ui-brush-row span { font-size: 9.5px; color: var(--text-3); }
+.ui-swatch-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.ui-swatch-dot { width: 20px; height: 20px; border-radius: 99px; border: 1.5px solid var(--border-strong); transition: transform 120ms var(--ease-out); }
+.ui-swatch-dot:hover { transform: scale(1.08); }
+.ui-swatch-dot.active { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Compact typography alignment strip */
+.ui-align-strip.compact { grid-template-columns: repeat(3, 1fr); }
+.ui-align-strip button.active { background: var(--bg-elevated); color: var(--accent); }
+
+/* Tactile button press feedback (Emil Kowalski design-eng) */
+.pp-dock-btn, .ui-icon-btn, .ui-export-btn, .ui-chip-btn, .ui-card-btn, .ui-btn-primary, .ui-btn-sec, .ui-add-row {
+  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), color 140ms var(--ease-out), transform 120ms var(--ease-out);
+}
+.pp-dock-btn:active, .ui-icon-btn:active, .ui-export-btn:active, .ui-chip-btn:active, .ui-card-btn:active, .ui-btn-primary:active, .ui-btn-sec:active, .ui-add-row:active {
+  transform: scale(0.97);
+}
+
+/* Crisp inline text editor */
+.fg-inline-text-editor { position: absolute; inset: 0; width: 100%; height: 100%; background: transparent; border: none; outline: none; resize: none; padding: 0; margin: 0; overflow: hidden; }
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

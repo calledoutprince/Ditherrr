@@ -1,21 +1,18 @@
-import React, { useState } from 'react';
+import React from 'react';
 // eslint-disable-next-line no-unused-vars
 import { motion } from 'framer-motion';
 import {
   MousePointer2,
   Hand,
   Frame,
-  Sticker,
-  LayoutGrid,
-  Box,
+  Brush,
+  Type,
   Image as ImageIcon,
   Video,
-  Type,
   Sparkles,
   Play,
   Bot,
 } from 'lucide-react';
-import FramePickerPopover from './FramePickerPopover';
 
 const SPRING = { type: 'spring', stiffness: 460, damping: 34, mass: 0.7 };
 
@@ -24,14 +21,12 @@ const NAV_TOOLS = [
   { id: 'hand', label: 'Hand', key: 'H', icon: Hand },
 ];
 
-const ENGINE_TOOLS = [
-  { id: 'frame', label: 'New Empty Frame', key: 'F', icon: Frame },
-  { id: 'sticker', label: 'Sticker', key: 'S', icon: Sticker },
-  { id: 'gridMesh', label: 'Mesh / Grid', key: 'G', icon: LayoutGrid },
-  { id: 'mesh3d', label: '3D / Blender', key: 'B', icon: Box },
+const CREATION_TOOLS = [
+  { id: 'frame', label: 'Frame Dimensions', key: 'F', icon: Frame },
+  { id: 'brush', label: 'Paint & Spray Brush', key: 'P', icon: Brush },
+  { id: 'text', label: 'Text', key: 'T', icon: Type },
   { id: 'image', label: 'Image', key: 'I', icon: ImageIcon },
   { id: 'video', label: 'Video', key: 'M', icon: Video },
-  { id: 'text', label: 'Text', key: 'T', icon: Type },
   { id: 'region', label: 'Shader Region', key: 'K', icon: Sparkles },
 ];
 
@@ -42,30 +37,25 @@ export default function BottomDock({
   onToggleAgentBar,
   onSetWorkspaceMode,
   onSelectTool,
-  onCreateEmptyFrame,
-  onAddSticker,
-  onAddGridMesh,
-  onOpenBridge,
   onTriggerImageUpload,
   onTriggerVideoUpload,
   onAddText,
   onAddRegion,
 }) {
-  const [framePickerOpen, setFramePickerOpen] = useState(false);
-
-  const handleEngineClick = (id) => {
+  const handleToolClick = (id) => {
     if (id === 'frame') {
-      setFramePickerOpen((v) => !v);
-      return;
+      onSelectTool(tool === 'frame' ? 'select' : 'frame');
+    } else if (id === 'brush') {
+      onSelectTool(tool === 'brush' ? 'select' : 'brush');
+    } else if (id === 'image') {
+      onTriggerImageUpload();
+    } else if (id === 'video') {
+      onTriggerVideoUpload();
+    } else if (id === 'text') {
+      onAddText();
+    } else if (id === 'region') {
+      onAddRegion();
     }
-    setFramePickerOpen(false);
-    if (id === 'sticker') onAddSticker('puff');
-    else if (id === 'gridMesh') onAddGridMesh('modularGrid');
-    else if (id === 'mesh3d') onOpenBridge('blender');
-    else if (id === 'image') onTriggerImageUpload();
-    else if (id === 'video') onTriggerVideoUpload();
-    else if (id === 'text') onAddText();
-    else if (id === 'region') onAddRegion();
   };
 
   return (
@@ -75,7 +65,6 @@ export default function BottomDock({
       transition={SPRING}
     >
       <div className="pp-dock-stack">
-        {/* Figma UI3-style Motion Timeline trigger pill */}
         <button
           type="button"
           className="pp-motion-cue"
@@ -85,13 +74,7 @@ export default function BottomDock({
           <span>{workspaceMode === 'motion' ? 'Hide Motion timeline' : 'Open Motion timeline'}</span>
         </button>
 
-        <FramePickerPopover
-          open={framePickerOpen}
-          onClose={() => setFramePickerOpen(false)}
-          onCreateFrame={onCreateEmptyFrame}
-        />
-
-        <div className="pp-dock" role="toolbar" aria-label="Creation tools">
+        <div className="pp-dock" role="toolbar" aria-label="Canvas tools">
           {NAV_TOOLS.map((t) => {
             const Icon = t.icon;
             const active = tool === t.id;
@@ -102,10 +85,7 @@ export default function BottomDock({
                 className={`pp-dock-btn ${active ? 'active' : ''}`}
                 title={`${t.label} (${t.key})`}
                 aria-label={t.label}
-                onClick={() => {
-                  setFramePickerOpen(false);
-                  onSelectTool(t.id);
-                }}
+                onClick={() => onSelectTool(t.id)}
               >
                 {active && <motion.span layoutId="dock-active-bg" className="pp-dock-active-bg" transition={SPRING} />}
                 <Icon size={15} strokeWidth={1.75} style={{ position: 'relative', zIndex: 1 }} />
@@ -115,19 +95,20 @@ export default function BottomDock({
 
           <span className="pp-dock-sep" />
 
-          {ENGINE_TOOLS.map((t) => {
+          {CREATION_TOOLS.map((t) => {
             const Icon = t.icon;
-            const isFrameActive = t.id === 'frame' && framePickerOpen;
+            const active = tool === t.id;
             return (
               <button
                 key={t.id}
                 type="button"
-                className={`pp-dock-btn ${isFrameActive ? 'active-subtle' : ''} ${t.id === 'region' ? 'region-accent' : ''}`}
+                className={`pp-dock-btn ${active ? 'active' : ''} ${t.id === 'region' ? 'region-accent' : ''}`}
                 title={`${t.label} (${t.key})`}
                 aria-label={t.label}
-                onClick={() => handleEngineClick(t.id)}
+                onClick={() => handleToolClick(t.id)}
               >
-                <Icon size={15} strokeWidth={1.75} />
+                {active && <motion.span layoutId="dock-active-bg" className="pp-dock-active-bg" transition={SPRING} />}
+                <Icon size={15} strokeWidth={1.75} style={{ position: 'relative', zIndex: 1 }} />
               </button>
             );
           })}
@@ -139,15 +120,11 @@ export default function BottomDock({
             className={`pp-dock-btn ${agentBarOpen ? 'active-subtle' : ''}`}
             title="AI Agent Bar (A)"
             aria-label="Toggle AI Agent Bar"
-            onClick={() => {
-              setFramePickerOpen(false);
-              onToggleAgentBar();
-            }}
+            onClick={onToggleAgentBar}
           >
             <Bot size={15} strokeWidth={1.75} />
           </button>
 
-          {/* Springy Design | Motion mode switcher */}
           <div className="pp-mode-switch" role="tablist" aria-label="Workspace mode">
             {['design', 'motion'].map((mode) => {
               const active = workspaceMode === mode;

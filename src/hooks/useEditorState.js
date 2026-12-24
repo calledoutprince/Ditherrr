@@ -3,12 +3,15 @@ import {
   createImageNode,
   createVideoNode,
   createTextNode,
+  createPaintNode,
+  createMockupNode,
   createShaderRegion,
   createStickerNode,
   createGridMeshNode,
   createMesh3DNode,
   cloneNodeWithNewId,
 } from '../data/sceneModel';
+import { getMockupTemplate } from '../engine/MockupRenderer';
 import { STARTER_TEMPLATES } from '../data/starterScenes';
 import { createEmptyFrame } from '../data/framePresets';
 import { parseNaturalAgentCommand, installWindowAgentBridge } from '../utils/agentBridge';
@@ -16,7 +19,16 @@ import { shufflePaletteColors, randomizeGradientState, createStateFromPreset } f
 import { EFFECT_MAP } from '../data/effects';
 
 const MAX_HISTORY = 50;
-const ONBOARDING_KEY = 'ditherrr_onboarding_done_v2';
+
+function isHexLight(hex) {
+  if (!hex || typeof hex !== 'string') return false;
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return false;
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  return (r * 299 + g * 587 + b * 114) / 1000 > 140;
+}
 
 function loadInitialDocument() {
   const starter = STARTER_TEMPLATES[0].build();
@@ -29,14 +41,20 @@ function loadInitialDocument() {
     activeTemplateId: STARTER_TEMPLATES[0].id,
     activePageId: initialPageId,
     pages: [{ id: initialPageId, name: 'Page 1', nodes: starter.nodes, timeline: starter.timeline }],
-    tool: 'select', // select | frame | sticker | gridMesh | mesh3d | image | video | text | region | hand
+    tool: 'select', // select | hand | frame | brush | text | image | video | region
+    brush: {
+      mode: 'spray', // 'ink' | 'spray' | 'liquidFlow' | 'chalk'
+      size: 24,
+      color: '#111114',
+      opacity: 0.9,
+      scatter: 0.65,
+    },
     nodes: starter.nodes,
     selectedId: starter.selectedId,
     selectedRegionId: starter.selectedRegionId,
     timeline: starter.timeline,
     timelineOpen: false,
     camera: { x: 0, y: 0, z: 1.0 },
-    onboarding: { open: false, step: 0 },
   };
 }
 
@@ -305,19 +323,94 @@ export function useEditorState() {
   const addText = useCallback(() => {
     const parentFrame = doc.nodes.find((n) => n.id === doc.selectedId && n.type === 'frame')
       || doc.nodes.find((n) => n.type === 'frame');
+    const lightBg = parentFrame?.fillType === 'solid' && isHexLight(parentFrame?.backgroundColor);
     const node = createTextNode({
-      name: 'Text Layer',
-      content: 'SHADERS',
+      name: 'Text',
+      content: 'Text',
+      fontFamily: 'Geist',
+      fontSize: 32,
+      fontWeight: 500,
+      lineHeight: 1.25,
+      letterSpacing: 0,
+      align: 'left',
+      verticalAlign: 'top',
+      color: parentFrame ? (lightBg ? '#111114' : '#FFFFFF') : '#FFFFFF',
+      textStyle: 'clean',
       parentId: parentFrame?.id || null,
-      x: parentFrame ? (parentFrame.width - 360) / 2 : -180,
-      y: parentFrame ? (parentFrame.height - 96) / 2 : -48,
-      width: 360,
-      height: 96,
+      x: parentFrame ? Math.round((parentFrame.width - 220) / 2) : -110,
+      y: parentFrame ? Math.round((parentFrame.height - 48) / 2) : -24,
+      width: 220,
+      height: 48,
     });
     commitNodes((nodes) => [...nodes, node]);
     selectNode(node.id, null);
     return node;
   }, [commitNodes, doc.nodes, doc.selectedId, selectNode]);
+
+  const setBrush = useCallback((patch) => {
+    setDoc((p) => ({ ...p, brush: { ...p.brush, ...patch } }));
+  }, []);
+
+  const addPaintLayer = useCallback((modeOverride = null, overrides = {}) => {
+    const parentFrame = doc.nodes.find((n) => n.id === doc.selectedId && (n.type === 'frame' || n.type === 'mockup'));
+    const brushMode = modeOverride || doc.brush.mode || 'spray';
+    const labelMap = { ink: 'Paint Brush', spray: 'Spray Texture', liquidFlow: 'Liquid Flow', chalk: 'Dry Chalk' };
+    const node = createPaintNode({
+      name: overrides.name || labelMap[brushMode] || 'Paint Layer',
+      brushMode,
+      brushSize: doc.brush.size,
+      brushColor: doc.brush.color,
+      parentId: parentFrame?.id || null,
+      x: parentFrame ? 0 : -320,
+      y: parentFrame ? 0 : -210,
+      width: parentFrame ? parentFrame.width : 640,
+      height: parentFrame ? parentFrame.height : 420,
+      strokes: overrides.strokes || [],
+      ...overrides,
+    });
+    commitNodes((nodes) => [...nodes, node]);
+    selectNode(node.id, null);
+    return node;
+  }, [commitNodes, doc.nodes, doc.selectedId, doc.brush, selectNode]);
+
+  const addPaintStroke = useCallback((nodeId, stroke, continuous = false) => {
+    const fn = continuous ? updateNodesContinuous : commitNodes;
+    fn((nodes) =>
+      nodes.map((n) => {
+        if (n.id !== nodeId || n.type !== 'paint') return n;
+        const existing = Array.isArray(n.strokes) ? n.strokes : [];
+        const idx = existing.findIndex((s) => s.id === stroke.id);
+        const nextStrokes = idx >= 0
+          ? existing.map((s, i) => (i === idx ? stroke : s))
+          : [...existing, stroke];
+        return { ...n, strokes: nextStrokes };
+      })
+    );
+  }, [commitNodes, updateNodesContinuous]);
+
+  const clearPaintStrokes = useCallback((nodeId) => {
+    commitNodes((nodes) =>
+      nodes.map((n) => (n.id === nodeId && n.type === 'paint' ? { ...n, strokes: [] } : n))
+    );
+  }, [commitNodes]);
+
+  const addMockup = useCallback((deviceId = 'monitor', overrides = {}) => {
+    const tpl = getMockupTemplate(deviceId);
+    const w = overrides.width || tpl.defaultWidth;
+    const h = overrides.height || tpl.defaultHeight;
+    const node = createMockupNode({
+      device: tpl.id,
+      name: tpl.label,
+      x: Math.round(-w / 2),
+      y: Math.round(-h / 2),
+      width: w,
+      height: h,
+      ...overrides,
+    });
+    commitNodes((nodes) => [...nodes, node]);
+    selectNode(node.id, null);
+    return node;
+  }, [commitNodes, selectNode]);
 
   const addSticker = useCallback((archetype = 'puff', overrides = {}) => {
     const parentFrame = doc.nodes.find((n) => n.id === doc.selectedId && n.type === 'frame');
@@ -677,21 +770,6 @@ export function useEditorState() {
     }));
   }, [doc.timeline.duration]);
 
-  // Onboarding
-  const setOnboarding = useCallback((patch) => {
-    setDoc((prev) => {
-      const next = { ...prev.onboarding, ...patch };
-      if (!next.open) {
-        try {
-          window.localStorage.setItem(ONBOARDING_KEY, '1');
-        } catch {
-          // ignore
-        }
-      }
-      return { ...prev, onboarding: next };
-    });
-  }, []);
-
   const selectedNode = doc.nodes.find((n) => n.id === doc.selectedId) || null;
   const selectedRegion = selectedNode?.regions?.find((r) => r.id === doc.selectedRegionId) || null;
 
@@ -779,6 +857,11 @@ export function useEditorState() {
     addImage,
     addVideo,
     addText,
+    setBrush,
+    addPaintLayer,
+    addPaintStroke,
+    clearPaintStrokes,
+    addMockup,
     addSticker,
     addGridMesh,
     addMesh3D,
@@ -801,6 +884,5 @@ export function useEditorState() {
     deleteKeyframe,
     applyAnimationPreset,
     runAgentCommand,
-    setOnboarding,
   };
 }

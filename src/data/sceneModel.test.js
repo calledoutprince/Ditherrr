@@ -26,7 +26,7 @@ describe('scene model factories', () => {
 
     const txt = createTextNode({ content: 'Morphosis' });
     expect(txt.type).toBe('text');
-    expect(txt.textStyle).toBe('auraGlow');
+    expect(txt.textStyle).toBe('clean');
 
     const reg = createShaderRegion({ shape: 'rect' });
     expect(reg.shape).toBe('rect');

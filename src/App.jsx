@@ -10,7 +10,6 @@ import FigmaCanvas from './components/FigmaCanvas';
 import RightInspector from './components/RightInspector';
 import BottomDock from './components/BottomDock';
 import TimelinePanel from './components/TimelinePanel';
-import OnboardingTour from './components/OnboardingTour';
 import ExportModal from './components/ExportModal';
 import CommandPalette from './components/CommandPalette';
 import BridgeModal from './components/BridgeModal';
@@ -116,7 +115,8 @@ export default function App() {
       } else if (k === 'v') editor.setTool('select');
       else if (k === 'h') editor.setTool('hand');
       else if (k === 'a') setAgentBarOpen((v) => !v);
-      else if (k === 'f') editor.addEmptyFrame(640, 380, 'Frame', '#FFFFFF');
+      else if (k === 'f') editor.setTool(editor.doc.tool === 'frame' ? 'select' : 'frame');
+      else if (k === 'p') editor.setTool(editor.doc.tool === 'brush' ? 'select' : 'brush');
       else if (k === 's') editor.addSticker('puff');
       else if (k === 'g') editor.addGridMesh('modularGrid');
       else if (k === 'b') setBridgeTab('blender');
@@ -153,22 +153,6 @@ export default function App() {
     };
   }, [editor, handleFileImport]);
 
-  const handleOnboardingAction = (actionKey) => {
-    if (actionKey === 'addRegion') {
-      editor.addShaderRegion();
-      notify('Added Shader Region mask');
-    } else if (actionKey === 'loadAscii') {
-      editor.loadTemplate('ascii-cutout');
-      notify('Loaded ASCII Cutout scene');
-    } else if (actionKey === 'loadDepth') {
-      editor.loadTemplate('depth-sculpture');
-      notify('Loaded Depth Sculpture scene');
-    } else if (actionKey === 'addText') {
-      editor.addText();
-      notify('Added Text layer');
-    }
-  };
-
   return (
     <div className={`ui-shell ${editor.doc.theme}`}>
       <input
@@ -192,7 +176,7 @@ export default function App() {
         }}
       />
 
-      {/* Edge-Docked Left Rail + Collapsible Sidebar */}
+      {/* Calm Figma-style Left Panel (Pages + Layers only) */}
       <LeftPanel
         open={editor.doc.leftPanelOpen}
         onToggleOpen={editor.toggleLeftPanel}
@@ -211,29 +195,14 @@ export default function App() {
         nodes={editor.doc.nodes}
         selectedId={editor.doc.selectedId}
         selectedRegionId={editor.doc.selectedRegionId}
-        thumbnails={thumbnails}
         onSelectNode={editor.selectNode}
         onUpdateNode={editor.updateNode}
         onDeleteNode={editor.deleteNode}
         onDuplicateNode={editor.duplicateNode}
         onReorderNodes={editor.reorderNodes}
-        onAddSticker={editor.addSticker}
-        onAddGridMesh={editor.addGridMesh}
-        onAddMesh3D={editor.addMesh3D}
         onOpenBridge={(tab) => setBridgeTab(tab)}
         onOpenCommand={() => setCommandOpen(true)}
-        onOpenAgentBar={() => setAgentBarOpen((v) => !v)}
-        onRunAgentPrompt={(cmd) => {
-          const msg = editor.runAgentCommand(cmd);
-          notify(msg);
-        }}
-        onOpenGuide={() => editor.setOnboarding({ open: true, step: 0 })}
         onDeleteRegion={editor.deleteShaderRegion}
-        onApplyPreset={(preset) => {
-          editor.applyPresetToSelected(preset);
-          notify(`Applied "${preset.name}"`);
-        }}
-        onNotify={notify}
       />
 
       {/* Full-Height Center Canvas Column */}
@@ -245,12 +214,15 @@ export default function App() {
           camera={editor.doc.camera}
           onSetCamera={editor.setCamera}
           tool={editor.doc.tool}
+          brush={editor.doc.brush}
           selectedId={editor.doc.selectedId}
           selectedRegionId={editor.doc.selectedRegionId}
           onSelectNode={editor.selectNode}
           onUpdateNode={editor.updateNode}
           onUpdateRegion={editor.updateShaderRegion}
           onUpdateMeshPoint={editor.updateMeshPoint}
+          onAddPaintLayer={editor.addPaintLayer}
+          onAddPaintStroke={editor.addPaintStroke}
           onDropFile={(file) => handleFileImport(file)}
         />
 
@@ -275,19 +247,6 @@ export default function App() {
           onToggleAgentBar={() => setAgentBarOpen((v) => !v)}
           onSetWorkspaceMode={editor.setWorkspaceMode}
           onSelectTool={editor.setTool}
-          onCreateEmptyFrame={(w, h, name, fill) => {
-            editor.addEmptyFrame(w, h, name, fill);
-            notify(`Created ${w}×${h} frame`);
-          }}
-          onAddSticker={(arch) => {
-            editor.addSticker(arch);
-            notify('Added Sticker');
-          }}
-          onAddGridMesh={(mode) => {
-            editor.addGridMesh(mode);
-            notify('Added Modular Grid');
-          }}
-          onOpenBridge={(tab) => setBridgeTab(tab)}
           onTriggerImageUpload={() => imageInputRef.current?.click()}
           onTriggerVideoUpload={() => videoInputRef.current?.click()}
           onAddText={editor.addText}
@@ -322,9 +281,13 @@ export default function App() {
         </AnimatePresence>
       </div>
 
-      {/* Edge-Docked Right Inspector */}
+      {/* Edge-Docked Right Inspector: Design | Objects | Effects + Frame Presets + Brush */}
       {editor.doc.rightPanelOpen && (
         <RightInspector
+          tool={editor.doc.tool}
+          onSelectTool={editor.setTool}
+          brush={editor.doc.brush}
+          onSetBrush={editor.setBrush}
           zoom={editor.doc.camera.z}
           onResetZoom={() => editor.setCamera({ x: 0, y: 0, z: 1.0 })}
           canUndo={editor.canUndo}
@@ -336,31 +299,60 @@ export default function App() {
           node={editor.selectedNode}
           region={editor.selectedRegion}
           timeline={editor.doc.timeline}
+          thumbnails={thumbnails}
           onSelectRegion={editor.selectNode}
           onAlignNode={editor.alignSelectedNode}
           onUpdateNode={editor.updateNode}
           onUpdateNodeNested={editor.updateNodeNested}
+          onCreateEmptyFrame={(w, h, name, fill) => {
+            editor.addEmptyFrame(w, h, name, fill);
+            notify(`Created ${w}×${h} frame`);
+          }}
+          onAddPaintLayer={(mode) => {
+            editor.addPaintLayer(mode);
+            notify(`Added ${mode || 'paint'} layer`);
+          }}
+          onClearPaintStrokes={(id) => {
+            editor.clearPaintStrokes(id);
+            notify('Cleared paint strokes');
+          }}
+          onAddMockup={(dev) => {
+            editor.addMockup(dev);
+            notify(`Added ${dev} mockup`);
+          }}
+          onAddSticker={(arch) => {
+            editor.addSticker(arch);
+            notify('Added Sticker');
+          }}
+          onAddGridMesh={(mode) => {
+            editor.addGridMesh(mode);
+            notify(mode === 'interactiveMesh' ? 'Added Interactive Mesh' : 'Added Modular Grid');
+          }}
+          onAddMesh3D={(geo) => {
+            editor.addMesh3D(geo);
+            notify('Added 3D Sculpture');
+          }}
+          onAddText={editor.addText}
+          onTriggerImageUpload={() => imageInputRef.current?.click()}
+          onTriggerVideoUpload={() => videoInputRef.current?.click()}
           onAddRegion={editor.addShaderRegion}
           onUpdateRegion={editor.updateShaderRegion}
           onDeleteRegion={editor.deleteShaderRegion}
           onToggleEffect={editor.toggleEffect}
           onUpdateEffectParam={editor.updateEffectParam}
           onReorderEffects={editor.reorderEffects}
+          onApplyPreset={(preset) => {
+            editor.applyPresetToSelected(preset);
+            notify(`Applied "${preset.name}"`);
+          }}
           onShuffleColors={editor.shuffleNodeColors}
           onRandomizeGradient={editor.randomizeNodeGradient}
           onToggleKeyframe={editor.toggleKeyframe}
           onReplaceMedia={(nodeId, file) => handleFileImport(file, nodeId)}
           onUpdateMeshPoint={editor.updateMeshPoint}
+          onNotify={notify}
         />
       )}
-
-      <OnboardingTour
-        open={editor.doc.onboarding.open}
-        step={editor.doc.onboarding.step}
-        onStepChange={(step) => editor.setOnboarding({ step })}
-        onClose={() => editor.setOnboarding({ open: false })}
-        onAction={handleOnboardingAction}
-      />
 
       <CommandPalette
         open={commandOpen}

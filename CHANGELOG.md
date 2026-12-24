@@ -7,6 +7,24 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ---
 
+## [0.10.0] - 2026-12-24
+
+### Added
+- **Calm Left Panel & Right-First Studio Architecture**:
+  - Removed the vertical icon rail from `LeftPanel.jsx`; the left sidebar is now a calm `232px` Figma-style **`Pages`** + **`Layers`** panel (with inline page search and minimal footer).
+  - Moved **Frames**, **Objects**, **Weave Tools**, **Effects**, and **Settings** into the **Right Inspector** with 3 clean tabs: **`Design`**, **`Objects`**, and **`Effects`**.
+- **Figma Frame Dimensions Accordion (Right Panel)**: Pressing **`F`** (or clicking Frame in the bottom dock) opens the collapsible Right-panel preset categories (**`Phone`**, **`Tablet`**, **`Desktop`** expanded by default, **`Presentation`**, **`Watch`**, **`Paper`**, **`Social media`**) plus custom `W × H` and `White | Dark` fill.
+- **Regular Crisp Vector Text by Default**: Fixed `createTextNode` to spawn clean `Geist` `32px` medium vector text (`textStyle: 'clean'`, zero forced glow) with full Figma Typography controls (`fontFamily`, `fontWeight`, `fontSize`, `lineHeight`, `letterSpacing`, horizontal/vertical align, `Fill` with eye toggle, `Stroke +`, and `Effects +`). Rendered as crisp DOM text until shaders are applied.
+- **Weave Tools, Paint & Spray Engine (`src/engine/PaintEngine.js`)**: Added `ink`, `spray`, `liquidFlow`, and `chalk` brush modes with live pointer painting (`P` shortcut), size/opacity/scatter sliders, and color swatches.
+- **Mockups Engine (`src/engine/MockupRenderer.js`)**: Added `Studio Display`, `iPhone 16 Pro`, `MacBook Pro`, and `Gallery Poster` mockups with normalized `screenRect` clipping for nested images, videos, shaders, and text.
+- **AI Models Research (`research/ai-models-research.md`)**: Documented cloud APIs (`fal-ai/iclight-v2`, `FLUX.1 Kontext`, `Ideogram 3.0`, `Kling / Wan 2.1`, `ComfyUI`) and local in-browser WebGPU models (`@huggingface/transformers`: `briaai/RMBG-1.4`, `onnx-community/depth-anything-v2-small`, `Xenova/slimsam-77-uniform`).
+- **Emil Kowalski Design-Eng Polish**: Installed `emil-design-eng`, `choreograph`, and `animate` skills; applied tactile `:active` press scaling, custom `--ease-out`, targeted transitions, and `prefers-reduced-motion` support.
+
+### Removed
+- Deleted unused `OnboardingTour.jsx` and `FramePickerPopover.jsx` components to keep the studio focused and maintainable.
+
+---
+
 ## [0.9.0] - 2026-12-24
 
 ### Added

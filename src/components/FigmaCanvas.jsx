@@ -8,7 +8,16 @@ import React, {
 } from 'react';
 import { Upload } from 'lucide-react';
 import { getSharedCompositor } from '../engine/WebGLCompositor';
+import { getMockupTemplate } from '../engine/MockupRenderer';
 import { evaluateNodesAtTime } from '../data/timeline';
+
+function hasActiveShaders(node) {
+  if (!node?.effects?.items) return false;
+  if (Object.entries(node.effects.items).some(([id, cfg]) => id !== 'imageOverlay' && cfg?.enabled)) return true;
+  if ((node.regions || []).some((r) => r.enabled)) return true;
+  if (node.cutout?.enabled || node.depthMap?.enabled) return true;
+  return false;
+}
 
 const CanvasLayerSurface = ({ node, time, pointerUV, onRegisterCanvas }) => {
   const canvasRef = useRef(null);
@@ -101,12 +110,15 @@ const FigmaCanvas = forwardRef(function FigmaCanvas(
     camera,
     onSetCamera,
     tool,
+    brush,
     selectedId,
     selectedRegionId,
     onSelectNode,
     onUpdateNode,
     onUpdateRegion,
     onUpdateMeshPoint,
+    onAddPaintLayer,
+    onAddPaintStroke,
     onDropFile,
   },
   ref
@@ -345,6 +357,58 @@ const FigmaCanvas = forwardRef(function FigmaCanvas(
     if (!node.visible) return null;
     const isSelected = selectedId === node.id;
     const children = evaluatedNodes.filter((n) => n.parentId === node.id);
+    const isCleanVectorText = node.type === 'text' && (node.textStyle || 'clean') === 'clean' && !hasActiveShaders(node);
+    const mockupTpl = node.type === 'mockup' ? getMockupTemplate(node.device) : null;
+
+    const handlePaintPointerDown = (e) => {
+      if (tool !== 'brush') return;
+      e.stopPropagation();
+      let targetNode = node.type === 'paint' ? node : null;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const toNorm = (clientX, clientY) => ({
+        x: Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width))),
+        y: Math.max(0, Math.min(1, (clientY - rect.top) / Math.max(1, rect.height))),
+      });
+      if (!targetNode && onAddPaintLayer) {
+        targetNode = onAddPaintLayer(brush?.mode || 'spray', {
+          parentId: node.type === 'frame' || node.type === 'mockup' ? node.id : null,
+          x: node.type === 'frame' || node.type === 'mockup' ? 0 : node.x,
+          y: node.type === 'frame' || node.type === 'mockup' ? 0 : node.y,
+          width: node.width,
+          height: node.height,
+        });
+      }
+      if (!targetNode || !onAddPaintStroke) return;
+      const strokeId = `st-${Date.now()}`;
+      const points = [toNorm(e.clientX, e.clientY)];
+      const makeStroke = () => ({
+        id: strokeId,
+        mode: brush?.mode || 'spray',
+        size: brush?.size ?? 24,
+        color: brush?.color || '#111114',
+        opacity: brush?.opacity ?? 0.9,
+        scatter: brush?.scatter ?? 0.65,
+        seed: (Date.now() % 1000) / 10,
+        points: [...points],
+      });
+      onAddPaintStroke(targetNode.id, makeStroke(), true);
+      const move = (mv) => {
+        points.push(toNorm(mv.clientX, mv.clientY));
+        onAddPaintStroke(targetNode.id, makeStroke(), true);
+      };
+      const up = () => {
+        onAddPaintStroke(targetNode.id, makeStroke(), false);
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+    };
+
+    const textVerticalMap = { top: 'flex-start', middle: 'center', bottom: 'flex-end' };
+    const textStrokeStyle = node.strokeEnabled && (node.strokeWidth || 0) > 0
+      ? { WebkitTextStroke: `${node.strokeWidth}px ${node.strokeColor || '#000000'}` }
+      : {};
 
     return (
       <div
@@ -359,8 +423,9 @@ const FigmaCanvas = forwardRef(function FigmaCanvas(
           transform: `rotate(${node.rotation || 0}deg)`,
           borderRadius: node.cornerRadius || 0,
           mixBlendMode: node.blendMode && node.blendMode !== 'normal' ? node.blendMode : 'normal',
+          cursor: tool === 'brush' ? 'crosshair' : undefined,
         }}
-        onPointerDown={(e) => startNodeDrag(e, node)}
+        onPointerDown={(e) => (tool === 'brush' ? handlePaintPointerDown(e) : startNodeDrag(e, node))}
         onPointerMove={(e) => {
           const rect = e.currentTarget.getBoundingClientRect();
           setPointerUV([
@@ -375,14 +440,43 @@ const FigmaCanvas = forwardRef(function FigmaCanvas(
           }
         }}
       >
-        <CanvasLayerSurface
-          node={node}
-          time={timeline.currentTime}
-          pointerUV={pointerUV}
-          onRegisterCanvas={registerCanvas}
-        />
+        {isCleanVectorText ? (
+          editingTextId === node.id ? null : (
+            <div
+              className="fg-vector-text"
+              style={{
+                width: '100%',
+                height: '100%',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: textVerticalMap[node.verticalAlign || 'top'] || 'flex-start',
+                fontFamily: `"${node.fontFamily || 'Geist'}", "Space Grotesk", sans-serif`,
+                fontSize: `${node.fontSize || 32}px`,
+                fontWeight: node.fontWeight || 500,
+                lineHeight: node.lineHeight ?? 1.25,
+                letterSpacing: `${node.letterSpacing ?? 0}px`,
+                textAlign: node.align || 'left',
+                color: node.fillVisible === false ? 'transparent' : (node.color || '#111114'),
+                whiteSpace: 'pre-wrap',
+                wordBreak: 'break-word',
+                userSelect: 'none',
+                pointerEvents: 'none',
+                ...textStrokeStyle,
+              }}
+            >
+              {node.uppercase ? (node.content || '').toUpperCase() : (node.content || '')}
+            </div>
+          )
+        ) : (
+          <CanvasLayerSurface
+            node={node}
+            time={timeline.currentTime}
+            pointerUV={pointerUV}
+            onRegisterCanvas={registerCanvas}
+          />
+        )}
 
-        {/* Child layers clipped inside Frame or Modular Grid */}
+        {/* Child layers clipped inside Frame, Modular Grid, or Mockup screenRect */}
         {(node.type === 'frame' || node.type === 'gridMesh') && (
           <div
             className="fg-frame-children"
@@ -397,12 +491,38 @@ const FigmaCanvas = forwardRef(function FigmaCanvas(
           </div>
         )}
 
-        {/* Inline text editor */}
+        {node.type === 'mockup' && mockupTpl && (
+          <div
+            className="fg-mockup-screen-clip"
+            style={{
+              position: 'absolute',
+              left: `${mockupTpl.screenRect.x * 100}%`,
+              top: `${mockupTpl.screenRect.y * 100}%`,
+              width: `${mockupTpl.screenRect.w * 100}%`,
+              height: `${mockupTpl.screenRect.h * 100}%`,
+              borderRadius: mockupTpl.screenRect.radius,
+              overflow: 'hidden',
+            }}
+          >
+            {children.map((child) => renderNodeElement(child))}
+          </div>
+        )}
+
+        {/* Inline text editor matching exact typography */}
         {editingTextId === node.id && (
           <textarea
             className="fg-inline-text-editor"
             autoFocus
             defaultValue={node.content}
+            style={{
+              fontFamily: `"${node.fontFamily || 'Geist'}", "Space Grotesk", sans-serif`,
+              fontSize: `${node.fontSize || 32}px`,
+              fontWeight: node.fontWeight || 500,
+              lineHeight: node.lineHeight ?? 1.25,
+              letterSpacing: `${node.letterSpacing ?? 0}px`,
+              textAlign: node.align || 'left',
+              color: node.color || '#111114',
+            }}
             onBlur={(e) => {
               onUpdateNode(node.id, { content: e.target.value });
               setEditingTextId(null);

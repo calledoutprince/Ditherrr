@@ -29,6 +29,8 @@ import {
 import { renderStickerToCanvas } from './StickerRenderer';
 import { renderGridMeshToCanvas } from './GridMeshRenderer';
 import { renderMesh3DToCanvas } from './Mesh3DRenderer';
+import { renderPaintStrokesToCanvas } from './PaintEngine';
+import { renderMockupFrameCanvas } from './MockupRenderer';
 
 const GRADIENT_TYPE_INDEX = { marble: 0, aura: 1, sunburst: 2, plasma: 3, linear: 4, radial: 5 };
 const MOTION_MODE_INDEX = { flow: 0, drift: 1, swirl: 2 };
@@ -153,17 +155,26 @@ function renderTextBitmap(node, width, height) {
   ctx.clearRect(0, 0, width, height);
 
   const text = node.uppercase ? (node.content || '').toUpperCase() : node.content || '';
-  const fontSize = Math.max(10, Math.round((node.fontSize || 64) * (height / Math.max(node.height || 100, 1))));
-  const fontWeight = node.fontWeight || 700;
-  const fontFamily = `"${node.fontFamily || 'Space Grotesk'}", sans-serif`;
+  const scaleY = height / Math.max(node.height || 100, 1);
+  const fontSize = Math.max(10, Math.round((node.fontSize || 32) * scaleY));
+  const fontWeight = node.fontWeight || 500;
+  const fontFamily = `"${node.fontFamily || 'Geist'}", "Space Grotesk", sans-serif`;
   ctx.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
   ctx.textBaseline = 'middle';
-  ctx.textAlign = node.align || 'center';
+  ctx.textAlign = node.align || 'left';
 
   const lines = text.split('\n');
-  const lineHeight = fontSize * (node.lineHeight || 1.05);
-  const startY = height / 2 - ((lines.length - 1) * lineHeight) / 2;
-  const x = node.align === 'left' ? 16 : node.align === 'right' ? width - 16 : width / 2;
+  const lineHeight = fontSize * (node.lineHeight || 1.25);
+  const totalH = lines.length * lineHeight;
+  let startY;
+  if (node.verticalAlign === 'top') {
+    startY = lineHeight / 2 + 4;
+  } else if (node.verticalAlign === 'bottom') {
+    startY = height - totalH + lineHeight / 2 - 4;
+  } else {
+    startY = height / 2 - ((lines.length - 1) * lineHeight) / 2;
+  }
+  const x = node.align === 'left' ? 4 : node.align === 'right' ? width - 4 : width / 2;
 
   if (node.textStyle === 'codeRibbon') {
     const ribbonColors = ['#7C3AED', '#2563EB', '#EC4899', '#F97316', '#10B981'];
@@ -240,9 +251,16 @@ function renderTextBitmap(node, width, height) {
     return canvas;
   }
 
-  // Clean style
-  ctx.fillStyle = node.color || '#FFFFFF';
-  lines.forEach((line, idx) => ctx.fillText(line, x, startY + idx * lineHeight));
+  // Clean regular text style
+  if (node.fillVisible !== false) {
+    ctx.fillStyle = node.color || '#111114';
+    lines.forEach((line, idx) => ctx.fillText(line, x, startY + idx * lineHeight));
+  }
+  if (node.strokeEnabled && (node.strokeWidth || 0) > 0) {
+    ctx.strokeStyle = node.strokeColor || '#000000';
+    ctx.lineWidth = Math.max(1, (node.strokeWidth || 1) * scaleY);
+    lines.forEach((line, idx) => ctx.strokeText(line, x, startY + idx * lineHeight));
+  }
   return canvas;
 }
 
@@ -645,6 +663,26 @@ class SharedWebGLCompositor {
     } else if (node.type === 'mesh3d') {
       const meshBitmap = renderMesh3DToCanvas(node, width, height, timeSeconds, pointerUV);
       const texInfo = this._getOrCreateTexture(`mesh3d-${node.id}`, meshBitmap, true);
+      const copyEntry = this.programs.solidCopy;
+      gl.useProgram(copyEntry.program);
+      this._bindTex(copyEntry, 0, 'u_texture', texInfo.tex);
+      gl.uniform2f(this._getUniform(copyEntry, 'u_resolution'), width, height);
+      gl.uniform2f(this._getUniform(copyEntry, 'u_imageSize'), width, height);
+      gl.uniform1i(this._getUniform(copyEntry, 'u_fit'), 2);
+      this._drawQuad(copyEntry);
+    } else if (node.type === 'paint') {
+      const paintBitmap = renderPaintStrokesToCanvas(node, width, height, timeSeconds);
+      const texInfo = this._getOrCreateTexture(`paint-${node.id}`, paintBitmap, true);
+      const copyEntry = this.programs.solidCopy;
+      gl.useProgram(copyEntry.program);
+      this._bindTex(copyEntry, 0, 'u_texture', texInfo.tex);
+      gl.uniform2f(this._getUniform(copyEntry, 'u_resolution'), width, height);
+      gl.uniform2f(this._getUniform(copyEntry, 'u_imageSize'), width, height);
+      gl.uniform1i(this._getUniform(copyEntry, 'u_fit'), 2);
+      this._drawQuad(copyEntry);
+    } else if (node.type === 'mockup') {
+      const mockupBitmap = renderMockupFrameCanvas(node, width, height);
+      const texInfo = this._getOrCreateTexture(`mockup-${node.id}`, mockupBitmap, true);
       const copyEntry = this.programs.solidCopy;
       gl.useProgram(copyEntry.program);
       this._bindTex(copyEntry, 0, 'u_texture', texInfo.tex);
