@@ -149,6 +149,28 @@ export function useEditorState() {
     setDoc((p) => ({ ...p, selectedId, selectedRegionId }));
   }, []);
 
+  const alignSelectedNode = useCallback((alignment) => {
+    commitNodes((nodes) => {
+      const target = nodes.find((n) => n.id === doc.selectedId);
+      if (!target) return nodes;
+      const parent = target.parentId ? nodes.find((n) => n.id === target.parentId) : null;
+      const boundsX = parent ? 0 : -target.width / 2;
+      const boundsY = parent ? 0 : -target.height / 2;
+      const boundsW = parent ? parent.width : target.width;
+      const boundsH = parent ? parent.height : target.height;
+
+      const patch = {};
+      if (alignment === 'left') patch.x = parent ? 0 : -320;
+      else if (alignment === 'centerH') patch.x = Math.round(boundsX + (boundsW - target.width) / 2);
+      else if (alignment === 'right') patch.x = parent ? Math.round(boundsW - target.width) : 320 - target.width;
+      else if (alignment === 'top') patch.y = parent ? 0 : -190;
+      else if (alignment === 'centerV') patch.y = Math.round(boundsY + (boundsH - target.height) / 2);
+      else if (alignment === 'bottom') patch.y = parent ? Math.round(boundsH - target.height) : 190 - target.height;
+
+      return nodes.map((n) => (n.id === target.id ? { ...n, ...patch } : n));
+    });
+  }, [commitNodes, doc.selectedId]);
+
   const loadTemplate = useCallback((templateId) => {
     const tpl = STARTER_TEMPLATES.find((t) => t.id === templateId);
     if (!tpl) return;
@@ -745,6 +767,7 @@ export function useEditorState() {
     toggleTimelineOpen,
     setCamera,
     selectNode,
+    alignSelectedNode,
     loadTemplate,
     updateNode,
     updateNodeNested,

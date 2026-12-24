@@ -7,6 +7,21 @@ and this project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
 ---
 
+## [0.9.0] - 2026-12-24
+
+### Added
+- **Edge-Docked Figma UI3 × Paper.design Shell**:
+  - 48px vertical icon rail (`File`, `Agents`, `Assets`, `Looks` + `⌘K`, `Connect`, `Theme`, `Guide`).
+  - 224px collapsible left sidebar with document switcher, `Pages` (active checkmarks + `+`), and clean `Layers` tree.
+  - 268px right inspector with integrated `Undo`/`Redo`/`Zoom`/`Connect`/`Export` header, **6-button Figma Alignment Strip**, compact `Blending` row, collapsible `+` accordion sections, and upgraded **`Shaders`** tab pinning **Active Shaders** above a searchable **Add Shader** library.
+- **Vite Code Splitting**: Added `manualChunks` (`vendor-motion`, `vendor-icons`) in `vite.config.js` to eliminate >500kB bundle warnings.
+- **Production Stack Blueprint**: Added `research/architecture-stack.md`.
+
+### Removed
+- Removed 15 obsolete legacy UI files and root lint/debug dumps (`clean.js`, `clean.py`, `eslint_out.*`, `lint*.txt`, `refactor-breakdown.cjs`, and unused v1 sidebar/toolbar components).
+
+---
+
 ## [0.8.0] - 2026-12-24
 
 ### Added
