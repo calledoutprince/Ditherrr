@@ -1,4 +1,4 @@
-# Ditter.io
+# Ditherrr
 
 **A physics-driven dithering studio.** Import an image, apply a 1-bit, halftone, or ASCII dithering effect, then export directly to SVG, Figma, or Framer — all on an infinite pannable canvas.
 
